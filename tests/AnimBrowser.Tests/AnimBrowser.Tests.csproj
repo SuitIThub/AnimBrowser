@@ -15,8 +15,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\AnimBrowser\Model\**\*.cs" LinkBase="Linked\Model" />
     <Compile Include="..\..\src\AnimBrowser\Layout\**\*.cs" LinkBase="Linked\Layout" />
-    <Compile Include="..\..\src\AnimBrowser\Ui\Style\**\*.cs" LinkBase="Linked\Style" />
-  </ItemGroup>
+    <Compile Include="..\..\src\AnimBrowser\Ui\Style\**\*.cs" LinkBase="Linked\Style" />  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\src\AnimBrowser\Model\**\Data\*.tsv">
       <LogicalName>AnimBrowserNext.Data.%(Filename)%(Extension)</LogicalName>

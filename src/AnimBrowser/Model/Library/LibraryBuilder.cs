@@ -246,8 +246,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                 var mergedByName = new Dictionary<string, LibraryNode>(StringComparer.Ordinal);
                 foreach (var n in kv.Value)
                 {
-                    bool mergeable = !n.Id.StartsWith("cv:", StringComparison.Ordinal) && !d.Renames.ContainsKey(n.Id);
-                    string key = (units[n.Id].Name ?? "").Trim().ToLowerInvariant();
+                    // a renamed category merges with others of the same new name (v1 node names rename every
+                    // category of the node); the user's unions never merge
+                    bool mergeable = !n.Id.StartsWith("cv:", StringComparison.Ordinal);
+                    string key = (d.Renames.TryGetValue(n.Id, out var rn) ? "=" + rn : units[n.Id].Name ?? "").Trim().ToLowerInvariant();
                     if (mergeable && key.Length > 0 && mergedByName.TryGetValue(key, out var target))
                     {
                         target.Cats.AddRange(n.Cats);
