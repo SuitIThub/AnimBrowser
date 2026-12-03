@@ -24,6 +24,9 @@ namespace AnimBrowser.Tests
 
         private static void AssertEachCategoryOnce(LibraryTree t)
         {
+            foreach (var n in All(t.Root))
+                foreach (var c in n.Children)
+                    Assert.Same(n, c.Parent);
             var seen = new Dictionary<long, string>();
             foreach (var n in All(t.Root))
                 foreach (var c in n.Cats)

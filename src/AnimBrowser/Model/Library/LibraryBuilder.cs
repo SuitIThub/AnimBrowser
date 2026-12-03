@@ -257,7 +257,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                         continue;
                     }
                     if (mergeable && key.Length > 0) mergedByName[key] = n;
-                    on.Children.Add(n);
+                    Attach(on, n);
                 }
             }
 
