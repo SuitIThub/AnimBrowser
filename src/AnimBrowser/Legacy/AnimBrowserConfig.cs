@@ -15,6 +15,7 @@ namespace HS2SandboxPlugin
 
         public static ConfigEntry<bool>? AutoTranslate;
         public static ConfigEntry<KeyboardShortcut>? HotkeyToggleUndockedControls;
+        public static ConfigEntry<int>? HistoryMaxEntries;
 
         private const string KeyboardSection = "Anim Browser · Keyboard shortcuts";
 
@@ -28,6 +29,12 @@ namespace HS2SandboxPlugin
                 "Auto translate names",
                 true,
                 "Translate animation and category names through XUnity Auto Translator when installed.");
+
+            HistoryMaxEntries = cfg.Bind(
+                "Anim Browser",
+                "History entries per character",
+                200,
+                new ConfigDescription("How many undo steps are kept per character.", new AcceptableValueRange<int>(10, 2000)));
 
             const string windowHk =
                 "Uses BepInEx KeyboardShortcut (main key + optional modifiers in Configuration Manager). " +

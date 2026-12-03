@@ -11,7 +11,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
     {
         public const int Selection = 0, Controls = 1, Chars = 2, History = 3, Tags = 4, Plugins = 5;
         public static readonly string[] Names = { "Selection", "Controls", "Chars", "History", "Tags", "Plugins" };
-        public static readonly string[] Icons = { "mouse-pointer-2", "sliders-horizontal", "users", "history", "tag", "puzzle" };
+        public static readonly string[] Icons = { "image", "sliders-horizontal", "users", "history", "tag", "puzzle" };
     }
 
     /// <summary>UI state of the Anim Browser (<c>anim_browser_options.json</c>). Hotkeys and general options stay in the
