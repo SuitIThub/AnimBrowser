@@ -444,6 +444,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     var hits = new HashSet<AnimRef>(SearchHits.Anims);
                     list = list.Where(e => e.Card != null ? e.Card.Members.Any(m => hits.Contains(m.Ref)) : hits.Contains(e.Single!.Value)).ToList();
                 }
+                list = ApplyTagFilter(list);
             }
             Entries = list;
             ViewVersion++;

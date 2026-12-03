@@ -19,7 +19,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private string _searchText = "";
         private float _searchChangedAt = -1f;
 
-        public TreeColumn(AnimBrowserWindow w) => _w = w;
+        private readonly TagFilterSection _tags;
+
+        public TreeColumn(AnimBrowserWindow w)
+        {
+            _w = w;
+            _tags = new TagFilterSection(w);
+        }
 
         private AnimController C => _w.C;
 
@@ -56,6 +62,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             int view = Widgets.Tabs(new Rect(inner.x, y, inner.width, rowH), new[] { "Library", "Original" }, C.Options.OriginalView ? 1 : 0);
             if ((view == 1) != C.Options.OriginalView) C.SetOriginalView(view == 1);
             y += rowH + Kit.S(6);
+
+            // tag filter (fold-out, at most ~45 % of the column)
+            y += _tags.Draw(new Rect(inner.x, y, inner.width, inner.yMax - y), (inner.yMax - y) * 0.45f);
 
             Rect list = new Rect(inner.x, y, inner.width, inner.yMax - y);
             var tree = C.Tree;

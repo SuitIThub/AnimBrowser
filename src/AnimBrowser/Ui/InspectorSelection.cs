@@ -142,20 +142,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (e.Card == null) y = Line(y, w, "ID " + e.Single!.Value.Key, dim: true, small: true);
             y += Kit.S(6);
 
-            // tags (editing lives in the Tags tab)
-            var tags = C.Tags.TagsOf(e.Key);
-            if (tags.Count > 0)
-            {
-                float x = 0;
-                foreach (var tag in tags.OrderBy(s => s, StringComparer.OrdinalIgnoreCase))
-                {
-                    float cw = Widgets.ChipWidth(tag, null);
-                    if (x + cw > w && x > 0) { x = 0; y += rowH + Kit.S(4); }
-                    Widgets.Chip(new Rect(x, y, Mathf.Min(cw, w), rowH), tag, null, ChipState.Neutral);
-                    x += cw + Kit.S(4);
-                }
-                y += rowH + Kit.S(6);
-            }
+            // tags
+            y = DrawTagEditor(new List<Entry> { e }, w, y) + Kit.S(6);
 
             // apply
             if (e.Card == null)
@@ -279,6 +267,67 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             C.Anchor = copy.Id;
         }
 
+        // ---------------------------------------------------------------- tags
+
+        private string _tagText = "";
+
+        /// <summary>Tags of the entries (for several: the ones all of them have, others dimmed); click a tag to remove it,
+        /// type to add one (existing tags are offered as you type).</summary>
+        private float DrawTagEditor(List<Entry> entries, float w, float y)
+        {
+            float rowH = Kit.T.RowH, chipH = Kit.S(22);
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in entries)
+                foreach (var t in C.Tags.TagsOf(e.Key))
+                    counts[t] = counts.TryGetValue(t, out int n) ? n + 1 : 1;
+            float x = 0;
+            foreach (var kv in counts.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                bool allHave = kv.Value == entries.Count;
+                string label = allHave || entries.Count == 1 ? kv.Key : kv.Key + " " + kv.Value + "/" + entries.Count;
+                float cw = Mathf.Min(w, Widgets.ChipWidth(label, null));
+                if (x + cw > w && x > 0) { x = 0; y += chipH + Kit.S(4); }
+                var click = Widgets.Chip(new Rect(x, y, cw, chipH), label, null, allHave ? ChipState.Include : ChipState.Neutral,
+                    "Click: remove" + (entries.Count > 1 ? " from all selected" : "") + (allHave ? "" : " · right-click: add to all selected"));
+                if (click == ChipClick.Left) { C.RemoveTag(entries, kv.Key); return y; }
+                if (click == ChipClick.Right && !allHave) { C.AddTag(entries, kv.Key); return y; }
+                x += cw + Kit.S(4);
+            }
+            if (counts.Count > 0) y += chipH + Kit.S(6);
+            Rect addR = new Rect(w - rowH, y, rowH, rowH);
+            _tagText = Widgets.TextField(new Rect(0, y, addR.x - Kit.S(4), rowH), "ab_tag_add", _tagText, "Add a tag…", "tag");
+            Event ev = Event.current;
+            bool enter = ev.type == EventType.KeyDown && (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter) && GUI.GetNameOfFocusedControl() == "ab_tag_add";
+            if ((Widgets.IconButton(addR, "plus", "Add the tag", enabled: _tagText.Trim().Length > 0) || enter) && _tagText.Trim().Length > 0)
+            {
+                C.AddTag(entries, _tagText);
+                _tagText = "";
+                if (enter) ev.Use();
+            }
+            y += rowH + Kit.S(4);
+            string typed = _tagText.Trim();
+            if (typed.Length > 0)
+            {
+                var offer = C.Tags.AllTags.Where(t => t.IndexOf(typed, StringComparison.OrdinalIgnoreCase) >= 0 && !counts.ContainsKey(t))
+                    .OrderBy(t => t.StartsWith(typed, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(t => t, StringComparer.OrdinalIgnoreCase).Take(8).ToList();
+                x = 0;
+                foreach (var t in offer)
+                {
+                    float cw = Mathf.Min(w, Widgets.ChipWidth(t, null));
+                    if (x + cw > w && x > 0) { x = 0; y += chipH + Kit.S(4); }
+                    if (Widgets.Chip(new Rect(x, y, cw, chipH), t, null, ChipState.Neutral, "Add this tag") == ChipClick.Left)
+                    {
+                        C.AddTag(entries, t);
+                        _tagText = "";
+                        return y;
+                    }
+                    x += cw + Kit.S(4);
+                }
+                if (offer.Count > 0) y += chipH + Kit.S(4);
+            }
+            return y;
+        }
+
         // ---------------------------------------------------------------- several entries
 
         private float DrawMany(List<Entry> sel, float w, float y)
@@ -290,6 +339,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             foreach (var e in sel.Take(8)) y = Line(y, w, "· " + C.NameOf(e), small: true);
             if (sel.Count > 8) y = Line(y, w, "… and " + (sel.Count - 8) + " more", dim: true, small: true);
             y += Kit.S(8);
+            y = DrawTagEditor(sel, w, y) + Kit.S(6);
             bool allFav = sel.All(C.IsFavorite);
             if (Widgets.Button(new Rect(0, y, w, rowH), allFav ? "Remove from favourites" : "Add all to favourites", "star"))
                 foreach (var e in sel) C.Tags.SetFavorite(e.Key, !allFav);
