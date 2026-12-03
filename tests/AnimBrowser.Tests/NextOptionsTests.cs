@@ -53,3 +53,24 @@ namespace AnimBrowser.Tests
         }
     }
 }
+
+namespace AnimBrowser.Tests
+{
+    public class NextOptionsControlsTests
+    {
+        [Fact]
+        public void ControlsWindowAndProximity_RoundTrip_WithSaneDefaults()
+        {
+            var d = HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions.FromJson(null);
+            Assert.True(d.ControlsByProximity);
+            Assert.False(d.ControlsFloating);
+            var o = new HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions { ControlsFloating = true, ControlsByProximity = false, ControlsX = 40, ControlsY = 50, ControlsW = 330, ControlsH = 420 };
+            var r = HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions.FromJson(o.ToJson());
+            Assert.True(r.ControlsFloating);
+            Assert.False(r.ControlsByProximity);
+            Assert.Equal(40f, r.ControlsX);
+            Assert.Equal(420f, r.ControlsH);
+            Assert.Equal(200f, HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions.FromJson("{\"controlsW\":5}").ControlsW);
+        }
+    }
+}

@@ -46,6 +46,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _gallery = new GalleryView(this);
             _inspector = new Inspector(this);
             Preview = new AnimPreview(this);
+            InitControls();
             InitExtras();
             var o = C.Options;
             windowRect = new Rect(o.X, o.Y, o.W, o.H);
@@ -56,6 +57,23 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         /// <summary>Later parts (organize view, dialogs, minimize, …) hook in here.</summary>
         partial void InitExtras();
+        partial void InitControls();
+        partial void ControlsHotkey();
+        partial void DrawFloatingControls();
+
+        /// <summary>Floating windows (controls, stash, minimized logo) are drawn while the browser is closed.</summary>
+        public override bool ShouldDrawWhileHidden
+        {
+            get
+            {
+                if (!_started) return false;
+                bool b = C.Options.ControlsFloating;
+                DrawWhileHiddenExtra(ref b);
+                return b;
+            }
+        }
+
+        partial void DrawWhileHiddenExtra(ref bool draw);
 
         protected override void OnVisibilityChanged(bool visible)
         {
@@ -81,7 +99,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private void Update()
         {
             if (!_started) return;
-            C.Tick(isVisible);
+            C.Tick(isVisible || C.Options.ControlsFloating);
+            if (GUIUtility.keyboardControl == 0) ControlsHotkey();
             if (isVisible)
             {
                 Thumbs.TickMainThread();
@@ -118,6 +137,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
             if (!_started) return;
             ApplyStyle();
+            DrawFloatingControls();
             if (!isVisible) return;
             if (DrawInstead()) return;
             HandleResize();

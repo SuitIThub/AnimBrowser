@@ -54,10 +54,40 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 return;
             }
             bool drawn = false;
-            DrawTab(Tab, body, ref drawn);
+            switch (Tab)
+            {
+                case InspectorTabs.Controls: DrawControlsTab(body, ref drawn); break;
+                case InspectorTabs.Chars: DrawCharsTab(body, ref drawn); break;
+                case InspectorTabs.History: DrawHistoryTab(body, ref drawn); break;
+                case InspectorTabs.Tags: DrawTagsTab(body, ref drawn); break;
+                case InspectorTabs.Plugins: DrawPluginsTab(body, ref drawn); break;
+            }
             if (!drawn) Widgets.Empty(body, InspectorTabs.Icons[Tab], InspectorTabs.Names[Tab] + " is not available yet.");
         }
 
-        partial void DrawTab(int tab, Rect body, ref bool drawn);
+        partial void DrawControlsTab(Rect body, ref bool drawn);
+        partial void DrawCharsTab(Rect body, ref bool drawn);
+        partial void DrawHistoryTab(Rect body, ref bool drawn);
+        partial void DrawTagsTab(Rect body, ref bool drawn);
+        partial void DrawPluginsTab(Rect body, ref bool drawn);
+
+        private readonly System.Collections.Generic.Dictionary<string, float> _tabContentH = new System.Collections.Generic.Dictionary<string, float>();
+
+        /// <summary>Scrolls a tab's content: <paramref name="draw"/> gets the width and the start y, returns the end y.</summary>
+        private void Scrolled(Rect body, string id, System.Func<float, float, float> draw)
+        {
+            if (!_tabContentH.TryGetValue(id, out float h)) h = 400f;
+            float scroll = VirtualScroll.Begin(body, id, h);
+            try
+            {
+                float w = VirtualScroll.ContentWidth(body, h);
+                float end = draw(w, -scroll);
+                _tabContentH[id] = end + scroll + Kit.S(8);
+            }
+            finally
+            {
+                VirtualScroll.End();
+            }
+        }
     }
 }
