@@ -324,6 +324,30 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
             return t;
         }
 
+        /// <summary>Studio's own order (spec §6.1 "Original"): every group with its categories, nothing merged. Cards,
+        /// names and the user data are those of <paramref name="library"/>, so a card looks the same in both views.</summary>
+        public static LibraryTree BuildOriginal(CatalogSnapshot s, LibraryTree library, Func<string, string> displayName)
+        {
+            var t = new LibraryTree { Snapshot = s, Data = library.Data, DisplayName = displayName };
+            t.ById[t.Root.Id] = t.Root;
+            foreach (var g in s.Groups.OrderBy(g => g.Order))
+            {
+                var gn = new LibraryNode { Id = "og:" + g.Id, Name = displayName(g.Name), Kind = NodeKind.Group };
+                Attach(t.Root, gn);
+                foreach (var c in s.CategoriesOf(g.Id))
+                {
+                    var cn = new LibraryNode { Id = "oc:" + g.Id + ":" + c.Id, Name = displayName(c.Name), Kind = NodeKind.Category };
+                    cn.Cats.Add(c);
+                    Attach(gn, cn);
+                }
+            }
+            Index(t, t.Root);
+            t.Cards.AddRange(library.Cards);
+            foreach (var kv in library.CardOf) t.CardOf[kv.Key] = kv.Value;
+            t.UserCardIds.UnionWith(library.UserCardIds);
+            return t;
+        }
+
         private static int GOrder(CatalogSnapshot s, int group) => s.GroupById(group)?.Order ?? int.MaxValue - 1;
 
         private static string Name(LibraryData d, Func<string, string> display, string id, string raw, bool translate)
