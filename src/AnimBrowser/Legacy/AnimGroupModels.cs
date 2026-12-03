@@ -55,6 +55,12 @@ namespace HS2SandboxPlugin
             }
         }
 
+        public static implicit operator HS2SandboxPlugin.AnimBrowserNext.Model.Catalog.AnimRef(AnimCatalogRef r) =>
+            new HS2SandboxPlugin.AnimBrowserNext.Model.Catalog.AnimRef(r.Group, r.Category, r.No);
+
+        public static implicit operator AnimCatalogRef(HS2SandboxPlugin.AnimBrowserNext.Model.Catalog.AnimRef r) =>
+            new AnimCatalogRef(r.Group, r.Category, r.No);
+
         public static bool TryParse(string? token, out AnimCatalogRef result)
         {
             result = default;

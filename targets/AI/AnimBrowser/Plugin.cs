@@ -30,6 +30,7 @@ namespace HS2SandboxPlugin
         {
             _gui = gameObject.AddComponent<SandboxGUI>();
             var window = gameObject.AddComponent<AnimBrowserWindow>();
+            gameObject.AddComponent<HS2SandboxPlugin.AnimBrowserNext.Integration.DevJob>();
             AnimBrowserApi.Gui = _gui;
             _gui.RegisterWindow(SandboxWindowKeys.AnimBrowser, window, initialVisible: false);
 
