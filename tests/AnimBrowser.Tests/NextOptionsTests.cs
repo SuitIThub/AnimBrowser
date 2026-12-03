@@ -74,3 +74,17 @@ namespace AnimBrowser.Tests
         }
     }
 }
+
+namespace AnimBrowser.Tests
+{
+    public class NextOptionsStashTests
+    {
+        [Fact]
+        public void StashRemoveAfterApply_RoundTrips_DefaultOff()
+        {
+            Assert.False(HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions.FromJson(null).StashRemoveAfterApply);
+            var o = new HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions { StashRemoveAfterApply = true };
+            Assert.True(HS2SandboxPlugin.AnimBrowserNext.Model.NextOptions.FromJson(o.ToJson()).StashRemoveAfterApply);
+        }
+    }
+}

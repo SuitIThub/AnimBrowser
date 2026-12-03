@@ -589,12 +589,14 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         public void Undo()
         {
+            RefreshCharacters();
             foreach (var c in _selectedChars)
                 if (History.Undo(CharKey(c)) is { } s) Playback.Restore(c, s);
         }
 
         public void Redo()
         {
+            RefreshCharacters();
             foreach (var c in _selectedChars)
                 if (History.Redo(CharKey(c)) is { } s) Playback.Restore(c, s);
         }

@@ -37,6 +37,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
         public bool Minimized;
         public float LogoX = -1f, LogoY = -1f;
         public bool ControlsFloating;
+        public bool StashRemoveAfterApply;
         public bool ControlsByProximity = true;
         public float ControlsX = 240f, ControlsY = 160f, ControlsW = 320f, ControlsH = 460f;
 
@@ -75,6 +76,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
             N("logoX", LogoX);
             N("logoY", LogoY);
             B("controlsFloating", ControlsFloating);
+            B("stashRemoveAfterApply", StashRemoveAfterApply);
             B("controlsByProximity", ControlsByProximity);
             N("controlsX", ControlsX);
             N("controlsY", ControlsY);
@@ -121,6 +123,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
             o.LogoX = F("logoX", -1f);
             o.LogoY = F("logoY", -1f);
             o.ControlsFloating = MiniJson.GetBool(d, "controlsFloating");
+            o.StashRemoveAfterApply = MiniJson.GetBool(d, "stashRemoveAfterApply");
             o.ControlsByProximity = MiniJson.GetBool(d, "controlsByProximity", true);
             o.ControlsX = F("controlsX", o.ControlsX);
             o.ControlsY = F("controlsY", o.ControlsY);

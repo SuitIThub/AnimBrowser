@@ -40,6 +40,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         partial void NodeMenuExtra(LibraryNode n, List<MenuItem> items);
 
+        partial void UndoRedoHotkeys()
+        {
+            if (AnimBrowserConfig.HotkeyUndo is { } u && u.Value.IsDown()) C.Undo();
+            if (AnimBrowserConfig.HotkeyRedo is { } r && r.Value.IsDown()) C.Redo();
+        }
+
         internal void RevealInTree(Entry e)
         {
             var node = C.Tree?.NodeOfCategory(e.Primary.Group, e.Primary.Category);

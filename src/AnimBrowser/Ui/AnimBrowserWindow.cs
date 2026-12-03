@@ -47,6 +47,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _inspector = new Inspector(this);
             Preview = new AnimPreview(this);
             InitControls();
+            InitStash();
             InitExtras();
             var o = C.Options;
             windowRect = new Rect(o.X, o.Y, o.W, o.H);
@@ -60,6 +61,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         partial void InitControls();
         partial void ControlsHotkey();
         partial void DrawFloatingControls();
+        partial void InitStash();
+        partial void StashHotkey();
+        partial void DrawFloatingStash();
+        partial void UndoRedoHotkeys();
 
         /// <summary>Floating windows (controls, stash, minimized logo) are drawn while the browser is closed.</summary>
         public override bool ShouldDrawWhileHidden
@@ -67,7 +72,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             get
             {
                 if (!_started) return false;
-                bool b = C.Options.ControlsFloating;
+                bool b = C.Options.ControlsFloating || C.Options.StashFloating;
                 DrawWhileHiddenExtra(ref b);
                 return b;
             }
@@ -99,8 +104,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private void Update()
         {
             if (!_started) return;
-            C.Tick(isVisible || C.Options.ControlsFloating);
-            if (GUIUtility.keyboardControl == 0) ControlsHotkey();
+            C.Tick(isVisible || C.Options.ControlsFloating || C.Options.StashFloating);
+            if (GUIUtility.keyboardControl == 0)
+            {
+                ControlsHotkey();
+                StashHotkey();
+                UndoRedoHotkeys();
+            }
             if (isVisible)
             {
                 Thumbs.TickMainThread();
@@ -138,6 +148,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (!_started) return;
             ApplyStyle();
             DrawFloatingControls();
+            DrawFloatingStash();
             if (!isVisible) return;
             if (DrawInstead()) return;
             HandleResize();

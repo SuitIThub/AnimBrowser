@@ -16,6 +16,7 @@ namespace HS2SandboxPlugin
         public static ConfigEntry<bool>? AutoTranslate;
         public static ConfigEntry<KeyboardShortcut>? HotkeyToggleUndockedControls;
         public static ConfigEntry<int>? HistoryMaxEntries;
+        public static ConfigEntry<KeyboardShortcut>? HotkeyUndo, HotkeyRedo, HotkeyToggleStash;
 
         private const string KeyboardSection = "Anim Browser · Keyboard shortcuts";
 
@@ -46,6 +47,12 @@ namespace HS2SandboxPlugin
                 new KeyboardShortcut(KeyCode.None),
                 new ConfigDescription(
                     "Open or close the floating animation controls window (undocked). " + windowHk));
+            HotkeyUndo = cfg.Bind(KeyboardSection, "Undo", new KeyboardShortcut(KeyCode.None),
+                new ConfigDescription("Undo the last animation change of the selected characters. " + windowHk));
+            HotkeyRedo = cfg.Bind(KeyboardSection, "Redo", new KeyboardShortcut(KeyCode.None),
+                new ConfigDescription("Redo an undone animation change of the selected characters. " + windowHk));
+            HotkeyToggleStash = cfg.Bind(KeyboardSection, "Toggle floating stash", new KeyboardShortcut(KeyCode.None),
+                new ConfigDescription("Open or close the floating stash window. " + windowHk));
         }
     }
 }
