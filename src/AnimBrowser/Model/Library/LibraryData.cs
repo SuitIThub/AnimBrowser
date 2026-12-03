@@ -217,6 +217,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
             Touch();
         }
 
+        /// <summary>Rejection id that keeps one category out of the automatic same-name merge of its group.</summary>
+        public static string NoNameMergeId(string unitId) => "nm:" + unitId;
+
         public void Reject(string autoId)
         {
             Rejected.Add(autoId);

@@ -292,8 +292,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             Snapshot = r.Snapshot;
             Auto = r.Auto;
-            Data = r.Data;
-            Data.Changed += () => _saveLibraryAt = Time.realtimeSinceStartup + 1.5f;
+            SetData(r.Data);
             if (r.Imported)
             {
                 ImportNote = r.ImportNote;
@@ -305,6 +304,20 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             else if (Library != null && Library.Root.Children.Count > 0) SelectNode(Library.Root.Children[0]);
             SandboxServices.Log.LogInfo("AnimBrowser: " + Snapshot.Anims.Count + " animations, " + Library!.Cards.Count + " cards, "
                                         + Auto.Pairs.Count + " group pairs, " + Auto.CategorySets.Count + " role sets.");
+        }
+
+        private void SetData(LibraryData d)
+        {
+            Data = d;
+            Data.Changed += () => _saveLibraryAt = Time.realtimeSinceStartup + 1.5f;
+        }
+
+        /// <summary>Takes over the organize view's draft (spec §6.4: one write, one rebuild).</summary>
+        public void CommitLibrary(LibraryData draft)
+        {
+            SetData(draft);
+            SaveLibraryNow();
+            Rebuild();
         }
 
         /// <summary>Rebuilds tree, original view and search after a change of the user layer, names or translations.</summary>

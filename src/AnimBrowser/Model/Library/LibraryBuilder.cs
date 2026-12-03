@@ -248,7 +248,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                 {
                     // a renamed category merges with others of the same new name (v1 node names rename every
                     // category of the node); the user's unions never merge
-                    bool mergeable = !n.Id.StartsWith("cv:", StringComparison.Ordinal);
+                    bool mergeable = !n.Id.StartsWith("cv:", StringComparison.Ordinal) && !d.Rejected.Contains(LibraryData.NoNameMergeId(n.Id));
                     string key = (d.Renames.TryGetValue(n.Id, out var rn) ? "=" + rn : units[n.Id].Name ?? "").Trim().ToLowerInvariant();
                     if (mergeable && key.Length > 0 && mergedByName.TryGetValue(key, out var target))
                     {

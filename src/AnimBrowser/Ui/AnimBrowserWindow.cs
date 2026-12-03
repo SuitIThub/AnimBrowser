@@ -48,6 +48,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             Preview = new AnimPreview(this);
             InitControls();
             InitStash();
+            InitOrganize();
             InitExtras();
             var o = C.Options;
             windowRect = new Rect(o.X, o.Y, o.W, o.H);
@@ -62,6 +63,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         partial void ControlsHotkey();
         partial void DrawFloatingControls();
         partial void InitStash();
+        partial void InitOrganize();
+        partial void MainMenuOrganize(List<MenuItem> items);
         partial void StashHotkey();
         partial void DrawFloatingStash();
         partial void UndoRedoHotkeys();
@@ -278,6 +281,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 new MenuItem("Larger UI", "zoom-in", () => { o.UiScale = Mathf.Min(3f, o.UiScale + 0.1f); C.SaveOptions(); }),
                 new MenuItem("Smaller UI", "zoom-out", () => { o.UiScale = Mathf.Max(0.5f, o.UiScale - 0.1f); C.SaveOptions(); }),
             };
+            MainMenuOrganize(items);
             MainMenuExtra(items);
             return items;
         }
@@ -291,7 +295,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             float minGallery = Kit.S(240);
             float leftW = Mathf.Clamp(Kit.S(o.LeftW), Kit.S(160), body.W * 0.45f);
             float rightW = Mathf.Clamp(Kit.S(o.RightW), Kit.S(200), body.W * 0.5f);
-            bool showLeft = !o.LeftCollapsed, showRight = !o.RightCollapsed;
+            // organizing needs the room: its own two panes replace tree and inspector
+            bool organizing = MiddleView == Middle.Organize;
+            bool showLeft = !o.LeftCollapsed && !organizing, showRight = !o.RightCollapsed && !organizing;
             if (showRight && body.W - (showLeft ? leftW + split : 0) - rightW - split < minGallery) showRight = false;
             if (showLeft && body.W - leftW - split < minGallery) showLeft = false;
 
@@ -311,11 +317,22 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Splitter(sp.R(), 2, rightW);
             }
             bool drawn = false;
-            DrawMiddle(rest.R(), ref drawn);
-            if (!drawn) _gallery.Draw(rest.R());
+            switch (MiddleView)
+            {
+                case Middle.Organize: DrawOrganize(rest.R(), ref drawn); break;
+                case Middle.Review: DrawReview(rest.R(), ref drawn); break;
+                case Middle.Help: DrawHelp(rest.R(), ref drawn); break;
+            }
+            if (!drawn)
+            {
+                MiddleView = Middle.Gallery;
+                _gallery.Draw(rest.R());
+            }
         }
 
-        partial void DrawMiddle(Rect r, ref bool drawn);
+        partial void DrawOrganize(Rect r, ref bool drawn);
+        partial void DrawReview(Rect r, ref bool drawn);
+        partial void DrawHelp(Rect r, ref bool drawn);
 
         private void Splitter(Rect r, int which, float currentW)
         {

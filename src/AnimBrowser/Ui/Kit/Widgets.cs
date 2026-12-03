@@ -93,7 +93,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     Gfx.Text(r, Kit.Fit(label, st, r.width - Kit.S(8)), st, fg);
                 }
             }
-            if (hover && tooltip != null) Tooltip.Set(r, tooltip);
+            // a disabled button still explains itself (spec §6.4: say why something is not possible)
+            if (tooltip != null && Kit.Hover(r)) Tooltip.Set(r, tooltip);
             bool clicked = Clicked(r);
             return enabled && clicked;
         }
@@ -109,7 +110,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (!enabled) fg.a *= 0.4f;
                 Icons.Draw(Kit.Sq(r, Mathf.Min(r.width, r.height) * 0.62f), icon, fg);
             }
-            if (hover && tooltip != null) Tooltip.Set(r, tooltip);
+            // a disabled button still explains itself (spec §6.4: say why something is not possible)
+            if (tooltip != null && Kit.Hover(r)) Tooltip.Set(r, tooltip);
             bool clicked = Clicked(r);
             return enabled && clicked;
         }

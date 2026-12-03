@@ -113,6 +113,29 @@ namespace AnimBrowser.Tests
             Assert.Equal(2, g.Children[0].Cats.Count);
         }
 
+        [Fact]
+        public void Builder_SameNameMerge_CanBeRejectedPerCategory()
+        {
+            var s = new CatalogSnapshot();
+            s.Groups.Add(new CatGroup { Id = 1, Name = "Pack" });
+            s.Categories.Add(new CatCategory { Group = 1, Id = 1, Name = "Dance", Order = 0 });
+            s.Categories.Add(new CatCategory { Group = 1, Id = 2, Name = "dance", Order = 1 });
+            s.Categories.Add(new CatCategory { Group = 1, Id = 3, Name = "Walk", Order = 2 });
+            s.Anims.Add(new CatAnim { Ref = new AnimRef(1, 1, 0), Name = "a" });
+            s.Anims.Add(new CatAnim { Ref = new AnimRef(1, 2, 0), Name = "b" });
+            s.Anims.Add(new CatAnim { Ref = new AnimRef(1, 3, 0), Name = "c" });
+            s.Seal();
+            var d = new LibraryData();
+            d.Reject(LibraryData.NoNameMergeId("c:1:2"));
+            var t = LibraryBuilder.Build(s, AutoOrganizer.Run(s), d, Same);
+            var g = t.ById["g:1"];
+            Assert.Equal(3, g.Children.Count);
+            Assert.All(g.Children, c => Assert.Single(c.Cats));
+            Assert.Equal("c:1:2", t.NodeOfCategory(1, 2).Id);
+            d.Unreject(LibraryData.NoNameMergeId("c:1:2"));
+            Assert.Equal(2, LibraryBuilder.Build(s, AutoOrganizer.Run(s), d, Same).ById["g:1"].Children.Count);
+        }
+
         // ------------------------------------------------------------------ user edits
 
         [Fact]

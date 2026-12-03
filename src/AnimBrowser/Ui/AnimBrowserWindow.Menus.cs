@@ -34,11 +34,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             {
                 new MenuItem("Open", "folder-open", () => C.SelectNode(n)),
             };
+            NodeMenuOrganize(n, items);
             NodeMenuExtra(n, items);
             return items;
         }
 
         partial void NodeMenuExtra(LibraryNode n, List<MenuItem> items);
+        partial void NodeMenuOrganize(LibraryNode n, List<MenuItem> items);
 
         partial void UndoRedoHotkeys()
         {
