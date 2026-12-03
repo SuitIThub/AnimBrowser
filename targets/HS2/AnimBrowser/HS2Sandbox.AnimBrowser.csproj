@@ -12,6 +12,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="$(SrcRoot)AnimBrowser\Model\**\Data\*.tsv">
+      <LogicalName>AnimBrowserNext.Data.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="$(AssetsRoot)ab-icons.png">
       <LogicalName>$(AssemblyName).ab-icons.png</LogicalName>
       <Link>ab-icons.png</Link>
