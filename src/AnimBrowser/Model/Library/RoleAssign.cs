@@ -10,6 +10,18 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
     /// without a gender go to anyone. A card with phases applies one phase (default: loop).</summary>
     public static class RoleAssign
     {
+        /// <summary>v1's single-member apply: the member's role goes to the character of its gender at its ordinal (the first
+        /// of them when there are fewer), to the first character of all when nobody has that gender; a role without a gender
+        /// goes to everyone.</summary>
+        public static List<int> MemberTargets(CardMember m, IReadOnlyList<int> females, IReadOnlyList<int> males, IReadOnlyList<int> anyone)
+        {
+            if (m.Gender == Gender.Unknown) return anyone.ToList();
+            var list = m.Gender == Gender.Female ? females : males;
+            if (list.Count == 0) list = anyone;
+            if (list.Count == 0) return new List<int>();
+            return new List<int> { list[m.Ordinal >= 0 && m.Ordinal < list.Count ? m.Ordinal : 0] };
+        }
+
         public static List<Phase> Phases(CardData card) =>
             card.Members.Select(m => m.Phase).Where(p => p != Phase.None).Distinct().OrderBy(p => (int)p).ToList();
 

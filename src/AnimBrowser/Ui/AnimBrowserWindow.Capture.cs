@@ -152,6 +152,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     foreach (var (c, s) in _manualRestore) Playback.Restore(c, s);
                     _manualRestore.Clear();
                     _manualChars = new List<OCIChar>();
+                    Gallery.ForgetThumbs();
                     C.RefreshEntries();
                 });
             Manual.CaptureProgress01 = 0.5f;

@@ -94,6 +94,27 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Tags
             return n;
         }
 
+        /// <summary>Moves tags and the star from one entry key to another (merged with what the new key has).</summary>
+        public void MoveKey(string from, string to)
+        {
+            if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || from == to) return;
+            bool changed = false;
+            if (_tags.TryGetValue(from, out var l))
+            {
+                _tags.Remove(from);
+                if (!_tags.TryGetValue(to, out var dst)) _tags[to] = dst = new List<string>();
+                foreach (var t in l)
+                    if (!dst.Any(x => string.Equals(x, t, StringComparison.OrdinalIgnoreCase))) dst.Add(t);
+                changed = true;
+            }
+            if (_fav.Remove(from))
+            {
+                _fav.Add(to);
+                changed = true;
+            }
+            if (changed) Touch();
+        }
+
         public bool IsFavorite(string key) => _fav.Contains(key);
 
         public int FavoriteCount => _fav.Count;

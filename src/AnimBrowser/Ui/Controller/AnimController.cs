@@ -28,6 +28,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         public static string ConfigDir => Path.Combine(Paths.ConfigPath, "com.hs2.sandbox");
         public static string LibraryPath => Path.Combine(ConfigDir, "anim_library.json");
         public static string LegacyGroupsPath => Path.Combine(ConfigDir, "anim_browser_groups.json");
+        public static string LegacyOptionsPath => Path.Combine(ConfigDir, "anim_browser_options.json");
         private static string OptionsPath => Path.Combine(ConfigDir, "anim_browser_next_options.json");
         private static string TagsPath => Path.Combine(ConfigDir, "anim_tags.tsv");
         private static string FavoritesPath => Path.Combine(ConfigDir, "anim_favorites.tsv");
@@ -117,7 +118,15 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         internal static string? ReadText(string path)
         {
-            try { return File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : null; }
+            try
+            {
+                if (File.Exists(path)) return File.ReadAllText(path, Encoding.UTF8);
+                // a save interrupted between writing the temp file and putting it in place
+                string tmp = path + ".tmp";
+                if (!File.Exists(tmp)) return null;
+                SandboxServices.Log.LogWarning("AnimBrowser: " + Path.GetFileName(path) + " was missing; using the unfinished save " + Path.GetFileName(tmp));
+                return File.ReadAllText(tmp, Encoding.UTF8);
+            }
             catch (Exception ex)
             {
                 SandboxServices.Log.LogWarning("AnimBrowser: could not read " + Path.GetFileName(path) + ": " + ex.Message);
@@ -132,12 +141,34 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 string tmp = path + ".tmp";
                 File.WriteAllText(tmp, text, new UTF8Encoding(false));
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
+                ReplaceWith(tmp, path);
             }
             catch (Exception ex)
             {
                 SandboxServices.Log.LogWarning("AnimBrowser: could not save " + Path.GetFileName(path) + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>Puts <paramref name="tmp"/> in place of <paramref name="path"/> without a moment in which neither exists.</summary>
+        internal static void ReplaceWith(string tmp, string path)
+        {
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
+        }
+
+        /// <summary>Moves an unreadable file aside (…bad-yyyyMMdd-HHmmss) so it is never saved over.</summary>
+        internal static string? KeepAside(string path)
+        {
+            try
+            {
+                string bad = path + ".bad-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+                File.Move(path, bad);
+                return Path.GetFileName(bad);
+            }
+            catch (Exception ex)
+            {
+                SandboxServices.Log.LogWarning("AnimBrowser: could not move " + Path.GetFileName(path) + " aside: " + ex.Message);
+                return null;
             }
         }
 
@@ -240,6 +271,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             public bool Imported;
             public Exception? Error;
             public long AutoMs;
+            public bool FromLegacy;
+            public string? Broken;
         }
 
         private void StartLoad()
@@ -258,7 +291,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             LoadingText = "Sorting " + snap.Anims.Count.ToString("N0") + " animations…";
             string? libJson = ReadText(LibraryPath);
+            string? brokenNote = null;
+            if (libJson != null && !LibraryData.TryFromJson(libJson, out _))
+            {
+                string? aside = File.Exists(LibraryPath) ? KeepAside(LibraryPath) : null;
+                brokenNote = "anim_library.json could not be read" + (aside != null ? " and was kept as " + aside : "") + "; starting from your v1 groupings / the automatic order.";
+                SandboxServices.Log.LogError("AnimBrowser: " + brokenNote);
+                libJson = null;
+            }
             string? legacy = libJson == null ? ReadText(LegacyGroupsPath) : null;
+            string? legacyOptions = libJson == null ? ReadText(LegacyOptionsPath) : null;
             var th = new Thread(() =>
             {
                 var r = new LoadResult { Snapshot = snap };
@@ -273,9 +315,22 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                         var imp = LegacyImport.Run(legacy, snap, r.Auto);
                         r.Data = imp.Data;
                         r.Imported = true;
+                        r.FromLegacy = true;
                         r.ImportNote = "Your v1 groupings were taken over. " + string.Join(" ", imp.Notes.ToArray());
                     }
                     else r.Data = new LibraryData();
+                    if (libJson == null)
+                    {
+                        // a new library: v1's "hide animations Studio does not list" (on by default in v1)
+                        r.Data.HideNonStudio = LegacyImport.HideNonStudioFromOptions(legacyOptions);
+                        r.Imported = true;
+                        r.ImportNote ??= "A new library was started.";
+                    }
+                    if (brokenNote != null)
+                    {
+                        r.Broken = brokenNote;
+                        r.ImportNote = brokenNote + " " + r.ImportNote;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -304,7 +359,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             {
                 ImportNote = r.ImportNote;
                 SaveLibraryNow();
-                Message("Your v1 groupings were taken over (details in the Selection tab).");
+                if (r.Broken != null) Message(r.Broken, true);
+                else if (r.FromLegacy) Message("Your v1 groupings were taken over (details in the Selection tab).");
             }
             Rebuild(keepView: false);
             if (Library != null && Library.Find(Options.SelectedNode) is { } n) SelectNode(n);
@@ -540,7 +596,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         /// <summary>Puts an entry on the selected characters: a single animation on all of them, a card by roles.</summary>
         public void Apply(Entry e, Phase? phase = null)
         {
-            if (_selectedChars.Count == 0) RefreshCharacters();
+            // hotkeys apply with the window closed: always the current Studio selection and priority list (as v1)
+            RefreshCharacters();
+            CharacterConfig.ReloadFromDisk();
             if (_selectedChars.Count == 0)
             {
                 Message("Select one or more characters in Studio first.");
@@ -576,6 +634,80 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             foreach (var (c, anim) in plan) Playback.Apply(anim, c);
             Record(touched, "Apply card", e.Card.Id);
             Used(e.Key);
+        }
+
+        /// <summary>One member of a card on the character that fits its role (v1 ApplyGroupMember).</summary>
+        public void ApplyMember(CardMember m)
+        {
+            RefreshCharacters();
+            CharacterConfig.ReloadFromDisk();
+            if (_selectedChars.Count == 0)
+            {
+                Message("Select one or more characters in Studio first.");
+                return;
+            }
+            var chars = _selectedChars.ToList();
+            var females = CharacterRoles.Of(CharacterConfig, chars, true);
+            var males = CharacterRoles.Of(CharacterConfig, chars, false);
+            var anyone = CharacterRoles.Of(CharacterConfig, chars, null);
+            var all = anyone.Union(females).Union(males).ToList();
+            List<int> Ids(List<OCIChar> l) => l.Select(c => all.IndexOf(c)).ToList();
+            var targets = RoleAssign.MemberTargets(m, Ids(females), Ids(males), Ids(anyone)).Select(i => all[i]).ToList();
+            if (targets.Count == 0) return;
+            EnsureRecorded(targets);
+            Playback.Apply(m.Ref, targets);
+            Record(targets, "Apply");
+            Used(m.Ref.Key);
+        }
+
+        /// <summary>Changes a card. The change is made on the stored card, so members whose mod is missing now stay; an
+        /// automatic card becomes the user's own card and takes its tags, star and captured picture along.</summary>
+        public void EditCard(CardData effective, Action<CardData> change)
+        {
+            var tree = Library;
+            if (tree == null) return;
+            bool own = tree.IsUserCard(effective);
+            var copy = effective.Clone();
+            if (!own)
+            {
+                copy.Id = "";
+                if (Data.Renames.TryGetValue(effective.Id, out var rn)) copy.Name = rn;
+            }
+            change(copy);
+            if (copy.Members.Count < 2) return;
+            var stored = own ? Data.Cards.FirstOrDefault(c => c.Id == effective.Id) : null;
+            var result = CardData.WithAbsentMembers(copy, stored, r => Snapshot?.Find(r) != null);
+            Edit(d =>
+            {
+                if (!own) d.Reject(effective.Id);
+                d.AddCard(result);
+                return true;
+            });
+            if (!own) MoveEntryKey(effective.Id, result.Id);
+            Selected.Clear();
+            Selected.Add(result.Id);
+            Anchor = result.Id;
+        }
+
+        /// <summary>Tags, star and own captured picture follow an entry whose key changes.</summary>
+        private void MoveEntryKey(string from, string to)
+        {
+            Tags.MoveKey(from, to);
+            try
+            {
+                string src = Path.Combine(ThumbPaths.NewDir, ThumbPaths.Safe(from) + ".png");
+                string dst = Path.Combine(ThumbPaths.NewDir, ThumbPaths.Safe(to) + ".png");
+                if (File.Exists(src) && !File.Exists(dst))
+                {
+                    File.Copy(src, dst);
+                    ThumbPaths.Added(dst);
+                    W.Gallery.ForgetThumbs();
+                }
+            }
+            catch (Exception ex)
+            {
+                SandboxServices.Log.LogWarning("AnimBrowser: could not carry the picture over to the edited card: " + ex.Message);
+            }
         }
 
         /// <summary>Which of <paramref name="chars"/> gets which animation of the card (roles + priority list).</summary>

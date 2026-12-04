@@ -212,8 +212,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 string an = tree.AnimName(m.Ref);
                 Gfx.Text(nameR, Kit.Fit(an, Kit.Small, nameR.width), Kit.Small, Kit.Text);
                 if (Kit.Hover(nameR)) Tooltip.Set(nameR, an + "\n" + C.PathOf(m.Ref) + "\nID " + m.Ref.Key);
-                if (Widgets.IconButton(playR, "play", "Apply only this animation to the selected characters"))
-                    C.Apply(new Entry(null, m.Ref, 0));
+                if (Widgets.IconButton(playR, "play", "Apply only this animation, to the character that fits its role"))
+                    C.ApplyMember(m);
                 if (card.Members.Count > 2 && Widgets.IconButton(delR, "x", "Take this animation out of the card")) removeMember = m;
                 y += rowH;
             }
@@ -242,29 +242,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             return y;
         }
 
-        /// <summary>Changes a card. An automatic card becomes the user's own card (the automatic one is no longer built).</summary>
         private void EditCard(Entry e, Action<CardData> change)
         {
-            var tree = C.Tree;
-            if (tree == null || e.Card == null) return;
-            var copy = e.Card.Clone();
-            bool own = tree.IsUserCard(e.Card);
-            if (!own)
-            {
-                copy.Id = "";
-                if (C.Data.Renames.TryGetValue(e.Card.Id, out var rn)) copy.Name = rn;
-            }
-            change(copy);
-            if (copy.Members.Count < 2) return;
-            C.Edit(d =>
-            {
-                if (!own) d.Reject(e.Card.Id);
-                d.AddCard(copy);
-                return true;
-            });
-            C.Selected.Clear();
-            C.Selected.Add(copy.Id);
-            C.Anchor = copy.Id;
+            if (e.Card != null) C.EditCard(e.Card, change);
         }
 
         // ---------------------------------------------------------------- tags

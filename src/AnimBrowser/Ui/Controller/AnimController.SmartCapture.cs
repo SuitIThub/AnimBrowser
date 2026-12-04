@@ -260,10 +260,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Directory.CreateDirectory(ThumbPaths.NewDir);
                 string tmp = path + ".tmp";
                 File.WriteAllBytes(tmp, png);
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
+                ReplaceWith(tmp, path);
                 ThumbPaths.Added(path);
                 W.Thumbs.InvalidatePath(path);
+                W.Gallery.ForgetThumbs(); // tiles cache their picture path (also "none")
                 if (summary != null) summary.Captured++;
             }
             catch (Exception ex)

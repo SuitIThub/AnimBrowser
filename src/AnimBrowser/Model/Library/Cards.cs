@@ -28,6 +28,19 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
             return c;
         }
 
+        /// <summary>The edited card plus the members of the stored card that are not installed now (the edit only saw the
+        /// installed ones; the others must come back with their mod).</summary>
+        public static CardData WithAbsentMembers(CardData edited, CardData? stored, System.Func<AnimRef, bool> installed)
+        {
+            var c = edited.Clone();
+            if (stored == null) return c;
+            var have = new HashSet<AnimRef>();
+            foreach (var m in c.Members) have.Add(m.Ref);
+            foreach (var m in stored.Members)
+                if (!installed(m.Ref) && have.Add(m.Ref)) c.Members.Add(m.Clone());
+            return c;
+        }
+
         /// <summary>Id of an automatic card: "auto:" + its member keys, sorted (stable across sessions).</summary>
         public static string AutoId(IEnumerable<AnimRef> refs)
         {

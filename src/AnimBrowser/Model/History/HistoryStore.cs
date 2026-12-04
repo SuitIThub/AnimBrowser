@@ -48,8 +48,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.History
                 var bytes = new UTF8Encoding(false).GetBytes(json ?? "");
                 gz.Write(bytes, 0, bytes.Length);
             }
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
         }
     }
 }

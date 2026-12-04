@@ -44,6 +44,20 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
             return res;
         }
 
+        /// <summary>v1's "hide animations Studio does not list" (anim_browser_options.json); v1's default was on.</summary>
+        public static bool HideNonStudioFromOptions(string? optionsJson)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(optionsJson) || !MiniJson.TryParse(optionsJson!.TrimStart('﻿'), out var parsed)) return true;
+                return MiniJson.GetBool(MiniJson.Obj(parsed), "hideNonStudioCatalogAnimations", true);
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
         private static void Safe(LegacyImportResult r, string what, Action a)
         {
             try { a(); }
@@ -125,7 +139,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
         {
             var groups = new List<int>();
             foreach (var src in sources)
-                if (ParseSource(src, out int g, out _) && x.S.GroupById(g) != null && !groups.Contains(g)) groups.Add(g);
+                if (ParseSource(src, out int g, out _) && !groups.Contains(g)) groups.Add(g); // missing groups stay in the union
             if (mergeId.Length > 0) x.MergeGroups[mergeId] = groups;
             if (groups.Count == 0) { x.Notes.Add("v1 merge '" + name + "': none of its groups is installed."); return; }
             // a pair counts only when both of its groups are in the merge
@@ -208,7 +222,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                 }
                 else if (key.StartsWith("group:", StringComparison.Ordinal))
                 {
-                    if (!int.TryParse(key.Substring(6), NumberStyles.Integer, CultureInfo.InvariantCulture, out int g) || x.S.GroupById(g) == null) { unknown++; continue; }
+                    if (!int.TryParse(key.Substring(6), NumberStyles.Integer, CultureInfo.InvariantCulture, out int g)) { unknown++; continue; }
                     if (x.Auto.PairOfGroup.TryGetValue(g, out var pair))
                     {
                         if (pair.Female == g && !x.D.Renames.ContainsKey(pair.Id)) x.D.Renames[pair.Id] = NameHints.StripGender(name);
@@ -224,7 +238,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                     if (units.Count == 0) { unknown++; continue; }
                     foreach (var u in units) if (!x.D.Renames.ContainsKey(u!)) x.D.Renames[u!] = name;
                 }
-                else if (key.StartsWith("anim:", StringComparison.Ordinal) && AnimRef.TryParse(key.Substring(5), out var r) && x.S.Find(r) != null)
+                else if (key.StartsWith("anim:", StringComparison.Ordinal) && AnimRef.TryParse(key.Substring(5), out var r))
                     x.D.Renames[r.Key] = name;
                 else unknown++;
             }
@@ -245,7 +259,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
                 var seen = new HashSet<AnimRef>();
                 foreach (var m in MiniJson.GetList(o, "members").Select(MiniJson.Obj))
                 {
-                    if (!AnimRef.TryParse(MiniJson.GetString(m, "ref"), out var r) || x.S.Find(r) == null || !seen.Add(r)) continue;
+                    if (!AnimRef.TryParse(MiniJson.GetString(m, "ref"), out var r) || !seen.Add(r)) continue; // missing mods stay in the card
                     members.Add(new CardMember
                     {
                         Ref = r,

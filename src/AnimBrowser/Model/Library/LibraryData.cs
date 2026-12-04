@@ -339,6 +339,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Library
             return sb.Append("\n  }").ToString();
         }
 
+        /// <summary>False when the text is not a library (broken or not a JSON object): the caller must keep the file aside
+        /// instead of saving an empty library over it.</summary>
+        public static bool TryFromJson(string? json, out LibraryData data)
+        {
+            data = new LibraryData();
+            if (string.IsNullOrEmpty(json) || !MiniJson.TryParse(json!.TrimStart('﻿'), out var parsed) || MiniJson.Obj(parsed) == null) return false;
+            data = FromJson(json);
+            return true;
+        }
+
         /// <summary>Reads anim_library.json; returns an empty library (never throws) when the text is broken.</summary>
         public static LibraryData FromJson(string? json)
         {
