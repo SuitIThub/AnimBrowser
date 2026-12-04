@@ -89,7 +89,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             // picture (live preview while the mouse is over it)
             float picH = Mathf.Min(w, Kit.S(220));
             Rect pic = new Rect(0, y, w, picH);
-            bool overPic = Kit.Hover(pic);
+            bool overPic = Kit.Hover(pic) || _w.DevHoverKey == e.Key;
             Texture? sheet = overPic && C.Options.HoverPreview ? _w.Sheets.Frame(e) : null;
             if (overPic && sheet == null) _w.Preview.Hover(e);
             if (Event.current.type == EventType.Repaint)

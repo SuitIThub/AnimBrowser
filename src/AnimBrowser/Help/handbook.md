@@ -132,7 +132,7 @@ With **Also record the hover animation** (on by default) Smart Capture also reco
 - A character that stays in place is filmed with a fixed camera that frames the whole movement. One that walks away is followed smoothly; how far it has to move for that is **Follow walking** in **Settings…**.
 - Cards with in / loop / out are recorded phase by phase and played one after the other.
 - Cycles longer than **Longest cycle** (default 8 s) are recorded faster so they fit.
-- Each recording is one picture sheet next to the tile picture (16 frames of 256 px by default, about 150–400 KB). Frames and size are in **Settings…**.
+- Each recording is one picture sheet next to the tile picture (16 frames, 256 px on the short side by default, about 200 KB). Frames and size are in **Settings…**.
 - It adds a few seconds per tile. **Play animation** in the start dialog records and plays it for the tile in the preview.
 - Tiles without a recording show the stick figure. Capturing by hand records no animation.
 

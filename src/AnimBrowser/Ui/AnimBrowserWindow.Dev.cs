@@ -94,6 +94,42 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 C.StartSmartCapture(scope, new HashSet<CaptureClass> { CaptureClass.NoImage, CaptureClass.OldImage, CaptureClass.AutoCaptured });
                 return scope.Count + " tiles, " + plan.Jobs.Count + " jobs, skipped: " + string.Join("; ", plan.Skipped.Select(s => s.Name + ": " + s.Reason).ToArray());
             };
+            // "phases": the first card with several phases that the selected characters can play; else the first plain tile
+            DevJob.Handlers["ab-select"] = arg =>
+            {
+                var tree = C.Library;
+                if (tree == null) return "not loaded";
+                C.RefreshCharacters();
+                bool phases = (arg ?? "").Trim() == "phases";
+                foreach (var n in Walk(tree.Root))
+                {
+                    C.SelectNode(n);
+                    foreach (var e in C.Entries)
+                    {
+                        bool ok = phases
+                            ? e.Card != null && RoleAssign.Phases(e.Card).Count > 1 && C.PlanCapture(new[] { e }).Jobs.Count == 1
+                            : e.Card == null;
+                        if (!ok) continue;
+                        C.Selected.Clear();
+                        C.Selected.Add(e.Key);
+                        C.Anchor = e.Key;
+                        return n.Name + " / " + C.NameOf(e) + (e.Card != null ? " (" + string.Join(",", RoleAssign.Phases(e.Card).Select(p => p.ToString()).ToArray()) + ")" : "");
+                    }
+                }
+                return "none";
+            };
+            DevJob.Handlers["ab-sheet"] = _ =>
+            {
+                if (C.Anchor == null || C.EntryByKey(C.Anchor) is not { } e) return "nothing selected";
+                string mp = ThumbPaths.SheetMetaPathFor(e), sp = ThumbPaths.SheetPathFor(e);
+                if (!System.IO.File.Exists(mp)) return "no sheet for " + C.NameOf(e);
+                return C.NameOf(e) + " | " + System.IO.File.ReadAllText(mp) + " | " + new System.IO.FileInfo(sp).Length / 1024 + " KB | " + sp;
+            };
+            DevJob.Handlers["ab-hover"] = arg =>
+            {
+                DevHoverKey = (arg ?? "").Trim() == "off" ? null : C.Anchor;
+                return DevHoverKey ?? "off";
+            };
             DevJob.Handlers["ab-apply"] = _ =>
             {
                 if (C.Anchor == null || C.EntryByKey(C.Anchor) is not { } e) return "nothing selected";

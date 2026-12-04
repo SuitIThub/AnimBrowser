@@ -100,6 +100,24 @@ namespace AnimBrowser.Tests
         }
 
         [Fact]
+        public void Timing_UnusableLengthsGiveAUsableCycle()
+        {
+            // a paused animator reports an endless state length
+            Assert.Equal(1f, SheetTiming.SpeedFor(float.PositiveInfinity, 8f));
+            Assert.Equal(1f, SheetTiming.SpeedFor(float.NaN, 8f));
+            Assert.Equal(2f, SheetTiming.CycleSeconds(float.PositiveInfinity));
+            Assert.Equal(2f, SheetTiming.CycleSeconds(float.NaN));
+            Assert.Equal(2f, SheetTiming.CycleSeconds(0.01f));
+            Assert.Equal(3.5f, SheetTiming.CycleSeconds(3.5f));
+        }
+
+        [Fact]
+        public void Meta_NotANumberIsRejected()
+        {
+            Assert.Null(SheetMeta.Parse("{\"frameW\":10,\"frameH\":10,\"cols\":1,\"phaseFrames\":[1],\"phaseSeconds\":[NaN]}"));
+        }
+
+        [Fact]
         public void Follow_OffsetAtInterpolatesCyclically()
         {
             var times = new[] { 0f, 0.25f, 0.5f, 0.75f };

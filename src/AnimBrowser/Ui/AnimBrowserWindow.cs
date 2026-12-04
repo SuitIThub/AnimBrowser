@@ -15,6 +15,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         internal AnimController C = null!;
         internal ThumbnailCache Thumbs = new ThumbnailCache();
         internal readonly SheetPlayer Sheets = new SheetPlayer();
+        /// <summary>Dev job: the tile whose big picture acts as hovered (unattended check of the hover animation).</summary>
+        internal string? DevHoverKey;
         /// <summary>The hover animation recorded by the Smart capture preview.</summary>
         internal readonly SheetPlayer PreviewSheets = new SheetPlayer();
         private TreeColumn _tree = null!;

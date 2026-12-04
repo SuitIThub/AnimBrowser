@@ -80,13 +80,19 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
             foreach (var v in MiniJson.GetList(o, "phaseFrames")) if (v is double d) m.PhaseFrames.Add((int)d);
             foreach (var v in MiniJson.GetList(o, "phaseSeconds")) if (v is double d) m.PhaseSeconds.Add((float)d);
             if (m.FrameW <= 0 || m.FrameH <= 0 || m.Cols <= 0 || m.PhaseFrames.Count == 0 || m.PhaseFrames.Any(n => n <= 0)
-                || m.PhaseSeconds.Count != m.PhaseFrames.Count || m.PhaseSeconds.Any(s => s <= 0f)) return null;
+                || m.PhaseSeconds.Count != m.PhaseFrames.Count || m.PhaseSeconds.Any(s => !(s > 0f) || float.IsInfinity(s))) return null;
             return m;
         }
     }
 
     public static class SheetTiming
     {
+        /// <summary>Cycle length to record: the animator's when it is usable (a paused animator reports an endless
+        /// state length), else 2 s.</summary>
+        public static float CycleSeconds(float reported) => IsUsable(reported) && reported > 0.05f ? reported : 2f;
+
+        private static bool IsUsable(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
         /// <summary>Normalized times of <paramref name="n"/> frames spread evenly over one cycle (frame centres).</summary>
         public static float[] FrameTimes(int n)
         {
@@ -99,7 +105,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
         /// <summary>Playback speed so a cycle of <paramref name="lengthSec"/> fits into <paramref name="maxSec"/> (never slower than 1).</summary>
         public static float SpeedFor(float lengthSec, float maxSec)
         {
-            if (lengthSec <= 0f || maxSec <= 0f || lengthSec <= maxSec) return 1f;
+            if (!IsUsable(lengthSec) || lengthSec <= 0f || maxSec <= 0f || lengthSec <= maxSec) return 1f;
             return lengthSec / maxSec;
         }
     }

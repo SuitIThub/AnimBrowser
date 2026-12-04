@@ -196,7 +196,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 int sel = Widgets.Tabs(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), rowH), SheetSizeLabels, cur);
                 if (sel != cur && sel >= 0) sz.Value = AnimBrowserConfig.SheetSizeChoices[sel];
                 y += rowH + Kit.S(2);
-                int kb = Mathf.RoundToInt(AnimBrowserConfig.SheetFrameCount * AnimBrowserConfig.SheetLongSide * AnimBrowserConfig.SheetLongSide * 0.5625f * 0.12f / 1024f);
+                // measured: 16 portrait frames at 256 → 192 KB (about 0.1 byte per pixel)
+                int kb = Mathf.RoundToInt(AnimBrowserConfig.SheetFrameCount * AnimBrowserConfig.SheetLongSide * AnimBrowserConfig.SheetLongSide * 1.78f * 0.105f / 1024f);
                 Widgets.Label(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), Kit.S(18)), "≈ " + kb + " KB per animation · applies to new captures", dim: true, small: true);
                 y += Kit.S(22);
             }
