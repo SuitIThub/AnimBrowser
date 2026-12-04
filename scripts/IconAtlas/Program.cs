@@ -2,6 +2,26 @@ using System.Text;
 using SkiaSharp;
 using Svg.Skia;
 
+// --png <in.svg> <out.png> <size>: renders one 100×100-viewBox SVG (logo, toolbar icon) and exits.
+if (args.Length == 4 && args[0] == "--png")
+{
+    int px = int.Parse(args[3]);
+    using var one = new SKSvg();
+    one.Load(args[1]);
+    if (one.Picture == null) throw new Exception("could not render " + args[1]);
+    using var ob = new SKBitmap(px, px, SKColorType.Rgba8888, SKAlphaType.Premul);
+    using (var oc = new SKCanvas(ob))
+    {
+        oc.Clear(SKColors.Transparent);
+        float w = one.Picture.CullRect.Width > 0 ? one.Picture.CullRect.Width : 100f;
+        oc.Scale(px / w);
+        oc.DrawPicture(one.Picture);
+    }
+    using var data = ob.Encode(SKEncodedImageFormat.Png, 100);
+    File.WriteAllBytes(args[2], data.ToArray());
+    return;
+}
+
 // Renders white-stroke Lucide icons into a power-of-two grid atlas (cell = 64 px) for AnimBrowser Next.
 const int Cell = 64;
 string here = AppContext.BaseDirectory;

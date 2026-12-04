@@ -39,9 +39,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         partial void DrawWhileHiddenCapture(ref bool draw);
         partial void DrawWhileHiddenMinimize(ref bool draw);
 
-        partial void UpdateExtras() => UpdateMinimize();
+        partial void UpdateExtras() => UpdateHotkeys();
 
-        partial void UpdateMinimize();
+        partial void UpdateHotkeys();
 
         partial void HotkeysExtra() => HotkeysMinimize();
 

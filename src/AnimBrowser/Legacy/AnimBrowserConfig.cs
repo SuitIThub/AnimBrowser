@@ -17,6 +17,8 @@ namespace HS2SandboxPlugin
         public static ConfigEntry<KeyboardShortcut>? HotkeyToggleUndockedControls;
         public static ConfigEntry<int>? HistoryMaxEntries;
         public static ConfigEntry<KeyboardShortcut>? HotkeyUndo, HotkeyRedo, HotkeyToggleStash;
+        public static ConfigEntry<KeyboardShortcut>? HotkeyToggleWindow, HotkeyMinimize, HotkeyApplyNext, HotkeyApplyPrev, HotkeyBrowseNext, HotkeyBrowsePrev,
+            HotkeyRandom, HotkeyFavorite, HotkeyCaptureCurrent, HotkeyOpenCapture, HotkeyFocusSearch, HotkeyPause, HotkeyRestart;
         public static ConfigEntry<float>? SmartCaptureSettle, SmartCaptureSideAngle, SmartCapturePitch, SmartCaptureMargin;
         public static ConfigEntry<bool>? SmartCaptureEyesToCamera;
         public static ConfigEntry<int>? SmartCaptureGeneration, SmartCaptureLongSide;
@@ -71,6 +73,21 @@ namespace HS2SandboxPlugin
                 new ConfigDescription("Redo an undone animation change of the selected characters. " + windowHk));
             HotkeyToggleStash = cfg.Bind(KeyboardSection, "Toggle floating stash", new KeyboardShortcut(KeyCode.None),
                 new ConfigDescription("Open or close the floating stash window. " + windowHk));
+            ConfigEntry<KeyboardShortcut> K(string name, string what) =>
+                cfg.Bind(KeyboardSection, name, new KeyboardShortcut(KeyCode.None), new ConfigDescription(what + " " + windowHk));
+            HotkeyToggleWindow = K("Toggle window", "Open or close the Anim Browser.");
+            HotkeyMinimize = K("Minimize", "Minimize the window to the floating logo, or restore it.");
+            HotkeyApplyNext = K("Apply next", "Apply the next animation of the gallery to the selected characters.");
+            HotkeyApplyPrev = K("Apply previous", "Apply the previous animation of the gallery to the selected characters.");
+            HotkeyBrowseNext = K("Browse next", "Move the gallery selection to the next tile without applying it.");
+            HotkeyBrowsePrev = K("Browse previous", "Move the gallery selection to the previous tile without applying it.");
+            HotkeyRandom = K("Apply random", "Apply a random animation of the gallery.");
+            HotkeyFavorite = K("Toggle favourite", "Add the current animation to the favourites or remove it.");
+            HotkeyPause = K("Pause / play", "Pause or play the animations of the selected characters.");
+            HotkeyRestart = K("Restart", "Restart the animations of the selected characters.");
+            HotkeyCaptureCurrent = K("Capture current", "Smart capture (manual on KKS) of the current animation.");
+            HotkeyOpenCapture = K("Open capture", "Open the Smart Capture start view for the selection or the current view.");
+            HotkeyFocusSearch = K("Focus search", "Open the window and put the cursor into the search field.");
         }
     }
 }
