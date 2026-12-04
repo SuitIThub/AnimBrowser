@@ -15,7 +15,6 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     /// and the manual capture (the only way on KKS, an option on HS2/AI).</summary>
     public sealed partial class AnimBrowserWindow
     {
-        private CaptureStartView? _captureStart;
         private ManualCapture? _manual;
         private ManualCapture Manual => _manual ??= new ManualCapture();
 
@@ -30,24 +29,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 StartManualCapture(scope ?? C.CaptureScope());
                 return;
             }
-            _captureStart ??= new CaptureStartView(this);
-            _captureStart.Open(scope ?? C.CaptureScope());
-            MiddleView = Middle.Capture;
-        }
-
-        partial void DrawCaptureStart(Rect r, ref bool drawn)
-        {
-            if (_captureStart == null) return;
-            _captureStart.Draw(r);
-            drawn = MiddleView == Middle.Capture;
+            Dialogs.ShowSmartCaptureStart(scope);
         }
 
         partial void MainMenuCapture(List<MenuItem> items)
         {
-            bool smart = C.SmartCaptureAvailable;
-            items.Add(MenuItem.Sep());
-            items.Add(new MenuItem(smart ? "Smart capture…" : "Capture thumbnails…", "camera", () => OpenSmartCapture(), !CaptureBusy && !C.Loading));
-            if (smart) items.Add(new MenuItem("Capture thumbnails by hand…", "crop", () => StartManualCapture(C.CaptureScope()), !CaptureBusy && !C.Loading));
+            if (C.SmartCaptureAvailable)
+                items.Add(new MenuItem("Capture thumbnails by hand…", "crop", () => StartManualCapture(C.CaptureScope()), !CaptureBusy && !C.Loading));
         }
 
         partial void TileMenuCapture(Entry e, List<MenuItem> items)
@@ -57,8 +45,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             items.Add(MenuItem.Sep());
             if (C.SmartCaptureAvailable)
             {
-                items.Add(new MenuItem("Smart capture " + what, "camera", () =>
-                    C.StartSmartCapture(scope, new HashSet<CaptureClass> { CaptureClass.NoImage, CaptureClass.OldImage, CaptureClass.AutoCaptured }), !CaptureBusy));
+                items.Add(new MenuItem("Smart capture " + what + "…", "camera", () => OpenSmartCapture(scope), !CaptureBusy));
             }
             items.Add(new MenuItem("Capture " + what + " by hand", "crop", () => StartManualCapture(scope), !CaptureBusy));
         }

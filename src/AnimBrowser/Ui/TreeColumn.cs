@@ -32,8 +32,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         public void Draw(Rect r)
         {
             var t = Kit.T;
-            if (Event.current.type == EventType.Repaint) Gfx.Rect(r, Kit.PanelBg * new Color(1, 1, 1, t.PanelAlpha), t.RadiusPanel);
-            Rect inner = new Rect(r.x + Kit.S(6), r.y + Kit.S(6), r.width - Kit.S(12), r.height - Kit.S(12));
+            Rect inner = r; // no panel frame, as in the Pose Browser
             float y = inner.y, rowH = t.RowH;
 
             // search (debounced: the index walks thousands of rows)
@@ -62,6 +61,22 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             int view = Widgets.Tabs(new Rect(inner.x, y, inner.width, rowH), new[] { "Library", "Original" }, C.Options.OriginalView ? 1 : 0);
             if ((view == 1) != C.Options.OriginalView) C.SetOriginalView(view == 1);
             y += rowH + Kit.S(6);
+
+            // Smart Capture, as in the Pose Browser: a button with its handbook page next to it
+            {
+                float hb = rowH;
+                bool smart = C.SmartCaptureAvailable;
+                int n = C.Entries.Count;
+                string what = C.Selected.Count > 0 ? C.Selected.Count + " selected" : n.ToString("N0") + " in view";
+                if (Widgets.Button(new Rect(inner.x, y, inner.width - hb - Kit.S(4), rowH), (smart ? "Smart capture" : "Capture thumbnails") + " · " + what, "camera",
+                        ButtonKind.Normal, n > 0 && !_w.CaptureBusy && !C.Loading,
+                        smart ? "Takes the tile pictures by itself: framing measured over the animation, scene put back afterwards"
+                              : "Frame the tile pictures by hand"))
+                    _w.OpenSmartCapture();
+                if (Widgets.IconButton(new Rect(inner.xMax - hb, y, hb, hb), "circle-help", "How Smart Capture works"))
+                    _w.OpenHelp(Model.Help.HelpTopics.Capture);
+                y += rowH + Kit.S(8);
+            }
 
             // tag filter (fold-out, at most ~45 % of the column)
             y += _tags.Draw(new Rect(inner.x, y, inner.width, inner.yMax - y), (inner.yMax - y) * 0.45f);

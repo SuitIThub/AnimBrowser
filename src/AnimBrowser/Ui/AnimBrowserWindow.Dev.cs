@@ -21,6 +21,17 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             DevJob.Handlers["ab-preview"] = _ =>
                 (C.CapturePreviewActive ? "active" : "inactive") + (C.CapturePreviewBusy ? " busy" : "") + " | " + C.CapturePreviewCaption +
                 " | image " + (C.CapturePreviewImage != null ? C.CapturePreviewImage.width + "x" + C.CapturePreviewImage.height : "none");
+            DevJob.Handlers["ab-dialog"] = arg =>
+            {
+                switch ((arg ?? "").Trim())
+                {
+                    case "settings": Dialogs.ShowSettings(); break;
+                    case "tags": Dialogs.ShowTagCategories(); break;
+                    case "capture": OpenSmartCapture(); break;
+                    default: Dialogs.Close(); break;
+                }
+                return Dialogs.Open ? "open" : "closed";
+            };
             DevJob.Handlers["ab-status"] = _ =>
             {
                 C.RefreshCharacters();

@@ -11,9 +11,9 @@ On the first start the browser reads Studio's animation list once and sorts it i
 # window | The window
 The window has three columns and a header.
 1. **Header** — the title (drag it to move the window), who is selected in Studio, undo / redo of the last animation change, show or hide the side columns, this handbook (?), minimize to the floating logo, the main menu (…) and close.
-2. **Left column** — search, Favourites and Recent, the Library | Original switch, the tag filter and the tree.
+2. **Left column** — search, Favourites and Recent, the Library | Original switch, the **Smart capture** button, the tag filter and the tree.
 3. **Gallery** — the animations of the chosen folder, as tiles with their picture. The bar above it sorts, steps through the view and zooms.
-4. **Inspector** — details and actions for the selection, plus the tabs Controls, Chars, History, Tags and Plugins.
+4. **Inspector** — the tabs **Selection** (details and actions), **History**, **Controls**, **Chars** and **Plugins**.
 
 Drag any edge or corner to resize the window; drag the thin bars between the columns to change their width.
 
@@ -38,6 +38,9 @@ The tree has two views.
 - **Single children** — a folder with only one child shows that child's content directly.
 
 Every automatic decision can be turned off one by one in **Organize library** (see Organize).
+
+## Pictures
+Tiles show their pictures in their real shape — portrait, square or wide — in justified rows, as in the Pose Browser. Tiles without a picture are square.
 
 ## Counts
 The number next to every node is how many animations are below it. While searching it is how many tiles match below it; nodes without hits are hidden.
@@ -93,7 +96,7 @@ The **Tags** fold-out in the left column filters the view:
 - Inside one tag category the chosen tags count as *or*, across categories as *and*.
 - **★ only** — only favourites. **Untagged** — also tiles without any tag.
 
-The **Tags** tab of the inspector renames, moves and deletes tags and manages the tag categories. **No tag here = fits anywhere** makes tiles without a tag of that category match every tag of it.
+**Tag categories…** in the main menu (⋯) renames, moves and deletes tags and manages the tag categories. **No tag here = fits anywhere** makes tiles without a tag of that category match every tag of it.
 
 ## Tag suggestions
 The **✦** button in the tag fold-out suggests tags from names and places of the animations shown. One tag at a time: untick what does not fit, then **Add to …**, **Skip** or **Back**. Nothing is tagged without your click.
@@ -115,9 +118,9 @@ The **History** tab shows the timeline of every selected character; click an ent
 The star on a history entry copies that state into the **stash** — a list of states you want to keep. Click a stash entry to put it back on the selected characters; pin it so it stays after applying. The stash can float in its own window, too.
 
 # capture | Smart Capture
-Smart Capture takes the tile pictures by itself (HS2 and AI). Select the character(s) in Studio first, then **Smart capture…** in the main menu, or right-click tiles.
+Smart Capture takes the tile pictures by itself (HS2 and AI). Select the character(s) in Studio first, then press **Smart capture** in the left column (it covers the selected tiles, else the whole view), **Image** in the inspector, or right-click a tile.
 
-The start view shows a **live preview** of the shot exactly as it will be taken (◀ ▶ step through the tiles; it follows the camera sliders; the scene is put back when you close the view). It also shows what will be captured — tiles **without a picture**, with an **older picture**, or **already auto-captured** — and what is skipped and why (for example: no fitting character for a role). The camera settings (side angle, from above, margin, settle time, eyes to the camera) and the **thumbnail resolution** (long side 256–1024 px, default 512; larger stays sharp on big screens) are kept.
+The start dialog shows a **live preview** of the shot exactly as it will be taken (◀ ▶ step through the tiles; it follows the camera sliders; the scene is put back when you close the dialog). It also shows what will be captured — tiles **without a picture**, with an **older picture**, or **already auto-captured** — and what is skipped and why (for example: no fitting character for a role). The camera settings (side angle, from above, margin, settle time, eyes to the camera) are kept; they and the **thumbnail resolution** (long side 256–1024 px, default 512; larger stays sharp on big screens) are also in **Settings…**.
 
 ## What happens
 For every tile the browser applies the animation (cards: every role on a fitting character, the loop phase), hides everyone else, waits until hair and clothes settle, measures the bones over one full cycle so nothing leaves the frame and takes the picture in the middle of it. A small box shows the progress, with pause and cancel. Afterwards the scene is put back as it was.
@@ -137,6 +140,17 @@ All hotkeys are set in the **Configuration Manager** (F1) under *Anim Browser ·
 - Toggle favourite, pause / play, restart, undo, redo.
 - Capture current, open Smart Capture.
 - Toggle the floating controls and the floating stash.
+
+# settings | Settings
+**Settings…** in the main menu (⋯) holds everything you can set inside the browser:
+- **Look** — style (Graphite, Glass, Paper), accent colour and UI scale.
+- **Library** — translated or original names, the moving hover preview, hiding animations Studio does not list, and **Reload catalog**.
+- **Applying animations** — how many steps the history keeps per character.
+- **Plugins** — translation with XUnity; the Plugins tab has the rest.
+- **Smart Capture** — side angle, view from above, margin, settle time, eyes to the camera, thumbnail resolution, and resetting the auto-capture marks.
+- **Updates** — the update check at start.
+
+Hotkeys are set in the Configuration Manager (see Minimize & hotkeys).
 
 # plugins | Plugins
 The **Plugins** tab of the inspector shows what works together with other plugins.
