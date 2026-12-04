@@ -23,51 +23,61 @@ if (args.Length == 4 && args[0] == "--png")
 }
 
 // Renders white-stroke Lucide icons into a power-of-two grid atlas (cell = 64 px) for AnimBrowser Next.
-const int Cell = 64;
+
 string here = AppContext.BaseDirectory;
 string root = FindRepoRoot(here);
 string toolDir = Path.Combine(root, "scripts", "IconAtlas");
 string[] names = File.ReadAllLines(Path.Combine(toolDir, "icons.txt"))
     .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).Distinct().ToArray();
 
-int cols = 1;
-while (cols * cols < names.Length) cols++;
-int size = 1;
-while (size < cols * Cell) size *= 2;
-cols = size / Cell;
-
-using var bmp = new SKBitmap(size, size, SKColorType.Rgba8888, SKAlphaType.Premul);
-using var canvas = new SKCanvas(bmp);
-canvas.Clear(SKColors.Transparent);
-var json = new StringBuilder();
-json.Append("{\"cell\":").Append(Cell).Append(",\"size\":").Append(size).Append(",\"icons\":{");
+// One block per pixel size the UI draws at (10..32 every pixel, then a few larger), each icon rendered 1:1 at that size:
+// a 64 px glyph shrunk to 14 px on the GPU smears the thin Lucide strokes, whatever the filtering.
+int[] sizes = Enumerable.Range(10, 23).Concat(new[] { 36, 40, 44, 48, 56, 64 }).ToArray();
+const int Width = 1024;
+var svgs = new SKSvg[names.Length];
 for (int i = 0; i < names.Length; i++)
 {
-    string svgText = File.ReadAllText(Path.Combine(toolDir, "svg", names[i] + ".svg"))
-        .Replace("currentColor", "#ffffff");
-    using var svg = new SKSvg();
+    string svgText = File.ReadAllText(Path.Combine(toolDir, "svg", names[i] + ".svg")).Replace("currentColor", "#ffffff");
+    svgs[i] = new SKSvg();
     using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(svgText)))
-        svg.Load(ms);
-    if (svg.Picture == null) throw new Exception("could not render " + names[i]);
-    int x = (i % cols) * Cell, y = (i / cols) * Cell;
-    var b = svg.Picture.CullRect;
-    float scale = (Cell - 8) / 24f; // Lucide viewBox is 24; 4 px padding per side
-    canvas.Save();
-    canvas.Translate(x + 4, y + 4);
-    canvas.Scale(scale);
-    canvas.DrawPicture(svg.Picture);
-    canvas.Restore();
-    if (i > 0) json.Append(',');
-    json.Append('"').Append(names[i]).Append("\":[").Append(x).Append(',').Append(y).Append(']');
+        svgs[i].Load(ms);
+    if (svgs[i].Picture == null) throw new Exception("could not render " + names[i]);
 }
-json.Append("}}");
+var blocks = new List<(int S, int Y, int Cols)>();
+int height = 0;
+foreach (int sz in sizes)
+{
+    int c = Width / sz;
+    blocks.Add((sz, height, c));
+    height += (names.Length + c - 1) / c * sz;
+}
+using var bmp = new SKBitmap(Width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+using var canvas = new SKCanvas(bmp);
+canvas.Clear(SKColors.Transparent);
+foreach (var (sz, y0, c) in blocks)
+{
+    float pad = sz / 16f; // same share as before: 4 px of a 64 px cell
+    float scale = (sz - 2 * pad) / 24f; // Lucide viewBox is 24
+    for (int i = 0; i < names.Length; i++)
+    {
+        canvas.Save();
+        canvas.Translate((i % c) * sz + pad, y0 + (i / c) * sz + pad);
+        canvas.Scale(scale);
+        canvas.DrawPicture(svgs[i].Picture);
+        canvas.Restore();
+    }
+}
+var json = new StringBuilder();
+json.Append("{\"width\":").Append(Width).Append(",\"height\":").Append(height).Append(",\"sizes\":[");
+json.Append(string.Join(",", blocks.Select(bl => "[" + bl.S + "," + bl.Y + "," + bl.Cols + "]")));
+json.Append("],\"icons\":[").Append(string.Join(",", names.Select(n => "\"" + n + "\""))).Append("]}");
 string assets = Path.Combine(root, "assets");
 using (var img = SKImage.FromBitmap(bmp))
 using (var data = img.Encode(SKEncodedImageFormat.Png, 100))
 using (var fs = File.Create(Path.Combine(assets, "ab-icons.png")))
     data.SaveTo(fs);
 File.WriteAllText(Path.Combine(assets, "ab-icons.json"), json.ToString());
-Console.WriteLine($"atlas {size}x{size}, {names.Length} icons");
+Console.WriteLine($"atlas {Width}x{height}, {names.Length} icons, {sizes.Length} sizes");
 
 static string FindRepoRoot(string start)
 {

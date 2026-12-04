@@ -2,39 +2,63 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 {
     /// <summary>Lucide icons from the embedded atlas (<c>assets/ab-icons.png/.json</c>, built by scripts/IconAtlas).
-    /// White glyphs, tinted at draw time.</summary>
+    /// White glyphs, tinted at draw time. The atlas holds every icon pre-rendered at each pixel size the UI uses; an icon
+    /// is drawn 1:1 from the block of its size, on whole screen pixels — scaling a large glyph down smears thin strokes.</summary>
     internal static class Icons
     {
         private static Texture2D? _atlas;
-        private static readonly Dictionary<string, Rect> _uv = new Dictionary<string, Rect>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, int> _index = new Dictionary<string, int>(StringComparer.Ordinal);
         private static readonly HashSet<string> _warned = new HashSet<string>(StringComparer.Ordinal);
+        private static (int S, int Y, int Cols)[] _blocks = new (int, int, int)[0];
+        private static float _w, _h;
         private static bool _loaded;
 
         public static bool Has(string name)
         {
             EnsureLoaded();
-            return _uv.ContainsKey(name);
+            return _index.ContainsKey(name);
         }
 
         public static void Draw(Rect r, string name, Color tint)
         {
             if (Event.current.type != EventType.Repaint) return;
             EnsureLoaded();
-            if (_atlas == null) return;
-            if (!_uv.TryGetValue(name, out var uv))
+            if (_atlas == null || _blocks.Length == 0) return;
+            if (!_index.TryGetValue(name, out int i))
             {
                 if (_warned.Add(name)) SandboxServices.Log.LogWarning("AnimBrowser: missing icon '" + name + "'");
                 return;
             }
+            // GUI coordinates are screen pixels here unless a GUI.matrix scales them
+            float scale = Mathf.Abs(GUI.matrix.m00) > 0.0001f ? Mathf.Abs(GUI.matrix.m00) : 1f;
+            float want = Mathf.Min(r.width, r.height) * scale;
+            var b = Pick(Mathf.RoundToInt(want));
+            float side = b.S / scale;
+            // centre on the requested rect, then snap the top-left corner to a whole screen pixel
+            Vector2 pos = new Vector2(r.center.x - side * 0.5f, r.center.y - side * 0.5f);
+            Vector2 screen = GUIUtility.GUIToScreenPoint(pos);
+            Vector2 snapped = new Vector2(Mathf.Round(screen.x), Mathf.Round(screen.y));
+            pos += (snapped - screen) / scale;
+            float x = (i % b.Cols) * b.S, y = b.Y + (i / b.Cols) * b.S;
+            var uv = new Rect(x / _w, 1f - (y + b.S) / _h, b.S / _w, b.S / _h);
             Color prev = GUI.color;
             GUI.color = tint;
-            GUI.DrawTextureWithTexCoords(r, _atlas, uv, true);
+            GUI.DrawTextureWithTexCoords(new Rect(pos.x, pos.y, side, side), _atlas, uv, true);
             GUI.color = prev;
+        }
+
+        /// <summary>The block of exactly this size, else the nearest larger (else the largest).</summary>
+        private static (int S, int Y, int Cols) Pick(int px)
+        {
+            foreach (var b in _blocks)
+                if (b.S >= px) return b;
+            return _blocks[_blocks.Length - 1];
         }
 
         private static void EnsureLoaded()
@@ -52,10 +76,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     SandboxServices.Log.LogWarning("AnimBrowser: icon atlas resources missing");
                     return;
                 }
-                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-                tex.LoadImage(png, false);
-                tex.Apply(true, true);
+                // no mipmaps: every size is drawn 1:1; point filtering keeps the rendered pixels exactly
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                tex.LoadImage(png, true);
                 _atlas = tex;
+                _w = tex.width;
+                _h = tex.height;
                 ParseJson(System.Text.Encoding.UTF8.GetString(json));
             }
             catch (Exception ex)
@@ -73,37 +99,23 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             return ms.ToArray();
         }
 
-        // {"cell":64,"size":1024,"icons":{"name":[x,y],...}}  (x,y = top-left pixel)
+        // {"width":1024,"height":2461,"sizes":[[size,y,cols],...],"icons":["name",...]}
         private static void ParseJson(string j)
         {
-            float cell = ReadNumber(j, "\"cell\":");
-            float size = ReadNumber(j, "\"size\":");
-            int i = j.IndexOf("\"icons\":{", StringComparison.Ordinal);
-            if (i < 0 || cell <= 0 || size <= 0) return;
-            i += 9;
-            while (i < j.Length)
+            var blocks = new List<(int, int, int)>();
+            int si = j.IndexOf("\"sizes\":[", StringComparison.Ordinal);
+            int ii = j.IndexOf("\"icons\":[", StringComparison.Ordinal);
+            if (si < 0 || ii < 0) return;
+            foreach (Match m in Regex.Matches(j.Substring(si, ii - si), @"\[(\d+),(\d+),(\d+)\]"))
+                blocks.Add((int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)));
+            blocks.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            _blocks = blocks.ToArray();
+            int n = 0;
+            foreach (Match m in Regex.Matches(j.Substring(ii), "\"([^\"]+)\""))
             {
-                int q1 = j.IndexOf('"', i);
-                if (q1 < 0) break;
-                int q2 = j.IndexOf('"', q1 + 1);
-                string name = j.Substring(q1 + 1, q2 - q1 - 1);
-                int b1 = j.IndexOf('[', q2), comma = j.IndexOf(',', b1), b2 = j.IndexOf(']', comma);
-                float x = float.Parse(j.Substring(b1 + 1, comma - b1 - 1), System.Globalization.CultureInfo.InvariantCulture);
-                float y = float.Parse(j.Substring(comma + 1, b2 - comma - 1), System.Globalization.CultureInfo.InvariantCulture);
-                _uv[name] = new Rect(x / size, 1f - (y + cell) / size, cell / size, cell / size);
-                i = b2 + 1;
-                if (i < j.Length && j[i] == '}') break;
+                if (m.Groups[1].Value == "icons") continue;
+                _index[m.Groups[1].Value] = n++;
             }
-        }
-
-        private static float ReadNumber(string j, string key)
-        {
-            int i = j.IndexOf(key, StringComparison.Ordinal);
-            if (i < 0) return 0;
-            i += key.Length;
-            int e = i;
-            while (e < j.Length && (char.IsDigit(j[e]) || j[e] == '.')) e++;
-            return float.Parse(j.Substring(i, e - i), System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }
