@@ -18,7 +18,9 @@ figure. It makes browsing thousands of animations by eye possible.
 - **Same run:** Smart Capture records still and sheet in one pass; start dialog switch "Also record the hover
   animation", on by default. The live preview can play the sheet on request.
 - **Playback** in the gallery tile on hover and in the big picture of the Selection tab.
-- **Size:** default 16 frames, 256 px long side; frames 8–32 and size 128–512 in Settings → Smart Capture.
+- **Size:** default 10 fps, 256 px (short side, as the thumbnails); frame rate 6–30 fps and size 128–512 in
+  Settings → Smart Capture. Changed 2026-12-04 at the user's request from "frames per cycle" to a frame rate: frames
+  per phase = ⌈seconds × fps⌉ (4–240), thinned when the sheet would pass 8192 px.
 - **Long animations** are recorded within a maximum duration (default 8 s), frames spread evenly over the cycle.
 - Handbook and settings get the new points, laid out as in the Pose Browser.
 

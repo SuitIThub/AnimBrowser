@@ -132,7 +132,7 @@ With **Also record the hover animation** (on by default) Smart Capture also reco
 - A character that stays in place is filmed with a fixed camera that frames the whole movement. One that walks away is followed smoothly; how far it has to move for that is **Follow walking** in **Settings…**.
 - Cards with in / loop / out are recorded phase by phase and played one after the other.
 - Cycles longer than **Longest cycle** (default 8 s) are recorded faster so they fit.
-- Each recording is one picture sheet next to the tile picture (16 frames, 256 px on the short side by default, about 200 KB). Frames and size are in **Settings…**.
+- Each recording is one picture sheet next to the tile picture: 10 pictures per second, 256 px on the short side by default (about 100 KB per second of animation). **Frame rate** (6–30 fps) and size are in **Settings…**. Very long cards at a high frame rate get fewer pictures, so the sheet still loads.
 - It adds a few seconds per tile. **Play animation** in the start dialog records and plays it for the tile in the preview.
 - Tiles without a recording show the stick figure. Capturing by hand records no animation.
 
@@ -156,7 +156,7 @@ All hotkeys are set in the **Configuration Manager** (F1) under *Anim Browser ·
 - **Library** — translated or original names, playing the animation on hover, hiding animations Studio does not list, and **Reload catalog**.
 - **Applying animations** — how many steps the history keeps per character.
 - **Plugins** — translation with XUnity; the Plugins tab has the rest.
-- **Smart Capture** — side angle, view from above, margin, settle time, eyes to the camera, thumbnail resolution, the hover animation (on/off, frames, size, longest cycle, follow walking), and resetting the auto-capture marks.
+- **Smart Capture** — side angle, view from above, margin, settle time, eyes to the camera, thumbnail resolution, the hover animation (on/off, frame rate, size, longest cycle, follow walking), and resetting the auto-capture marks.
 - **Updates** — the update check at start.
 
 Hotkeys are set in the Configuration Manager (see Minimize & hotkeys).

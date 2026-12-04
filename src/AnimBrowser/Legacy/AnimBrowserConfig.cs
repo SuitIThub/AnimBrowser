@@ -26,11 +26,11 @@ namespace HS2SandboxPlugin
 
         // hover animation (sprite sheet per tile, spec 2026-12-04)
         public static ConfigEntry<bool>? SheetEnabled;
-        public static ConfigEntry<int>? SheetFrames, SheetSize;
+        public static ConfigEntry<int>? SheetFrameRate, SheetSize;
         public static ConfigEntry<float>? SheetMaxSeconds, SheetFollowThreshold;
-        public static readonly int[] SheetFrameChoices = { 8, 12, 16, 24, 32 };
+        public static readonly int[] SheetFrameRateChoices = { 6, 8, 10, 12, 15, 20, 24, 30 };
         public static readonly int[] SheetSizeChoices = { 128, 192, 256, 384, 512 };
-        public static int SheetFrameCount => SheetFrames is { } e && System.Array.IndexOf(SheetFrameChoices, e.Value) >= 0 ? e.Value : 16;
+        public static int SheetFps => SheetFrameRate is { } e && System.Array.IndexOf(SheetFrameRateChoices, e.Value) >= 0 ? e.Value : 10;
         public static int SheetLongSide => SheetSize is { } e && System.Array.IndexOf(SheetSizeChoices, e.Value) >= 0 ? e.Value : 256;
 
         /// <summary>Choices for the Smart Capture image size (long side, px), as in the Pose Browser.</summary>
@@ -78,8 +78,9 @@ namespace HS2SandboxPlugin
             SmartCaptureEyesToCamera = cfg.Bind(sc, "Eyes to camera", true, "Characters look into the capture camera (their eye setting is put back after).");
             SheetEnabled = cfg.Bind(sc, "Record hover animation", true,
                 "Smart capture also records one cycle as a sprite sheet next to the picture; hovering the tile plays it.");
-            SheetFrames = cfg.Bind(sc, "Hover animation frames", 16,
-                new ConfigDescription("Pictures per cycle (per phase of a card).", new AcceptableValueList<int>(SheetFrameChoices)));
+            SheetFrameRate = cfg.Bind(sc, "Hover animation frame rate", 10,
+                new ConfigDescription("Pictures per second of the hover animation; the number of pictures follows from the length of each phase.",
+                    new AcceptableValueList<int>(SheetFrameRateChoices)));
             SheetSize = cfg.Bind(sc, "Hover animation size (px)", 256,
                 new ConfigDescription("Long side of one frame of the hover animation.", new AcceptableValueList<int>(SheetSizeChoices)));
             SheetMaxSeconds = cfg.Bind(sc, "Hover animation max duration", 8f,

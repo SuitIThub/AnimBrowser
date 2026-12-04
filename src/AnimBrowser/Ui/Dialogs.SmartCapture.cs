@@ -118,7 +118,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (AnimBrowserConfig.SheetEnabled is { } sheetOn)
             {
                 bool v = Widgets.Toggle(new Rect(left.x, y, left.width, Kit.S(20)), "Also record the hover animation", sheetOn.Value,
-                    tooltip: "One cycle per tile in real time; hovering the tile then plays it. Frames and size: ⋯ → Settings…");
+                    tooltip: "One cycle per tile in real time; hovering the tile then plays it. Frame rate and size: ⋯ → Settings…");
                 if (v != sheetOn.Value) sheetOn.Value = v;
                 y += Kit.S(28);
             }

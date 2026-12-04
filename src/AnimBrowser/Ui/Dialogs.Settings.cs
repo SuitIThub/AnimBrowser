@@ -169,7 +169,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 #endif
 
 #if HS2 || AI
-        private static readonly string[] SheetFrameLabels = Array.ConvertAll(AnimBrowserConfig.SheetFrameChoices, v => v.ToString());
+        private static readonly string[] SheetFrameRateLabels = Array.ConvertAll(AnimBrowserConfig.SheetFrameRateChoices, v => v.ToString());
         private static readonly string[] SheetSizeLabels = Array.ConvertAll(AnimBrowserConfig.SheetSizeChoices, v => v.ToString());
 
         /// <summary>Hover animation (spec 2026-12-04), inside the Smart capture section.</summary>
@@ -181,12 +181,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (v != on.Value) on.Value = v;
             y += Kit.S(24);
             if (!on.Value) return y;
-            if (AnimBrowserConfig.SheetFrames is { } fr)
+            if (AnimBrowserConfig.SheetFrameRate is { } fr)
             {
-                Widgets.Label(new Rect(0, y, lw, rowH), "Frames per cycle", small: true);
-                int cur = Array.IndexOf(AnimBrowserConfig.SheetFrameChoices, AnimBrowserConfig.SheetFrameCount);
-                int sel = Widgets.Tabs(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), rowH), SheetFrameLabels, cur);
-                if (sel != cur && sel >= 0) fr.Value = AnimBrowserConfig.SheetFrameChoices[sel];
+                Widgets.Label(new Rect(0, y, lw, rowH), "Frame rate (fps)", small: true);
+                int cur = Array.IndexOf(AnimBrowserConfig.SheetFrameRateChoices, AnimBrowserConfig.SheetFps);
+                int sel = Widgets.Tabs(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), rowH), SheetFrameRateLabels, cur);
+                if (sel != cur && sel >= 0) fr.Value = AnimBrowserConfig.SheetFrameRateChoices[sel];
                 y += rowH + Kit.S(4);
             }
             if (AnimBrowserConfig.SheetSize is { } sz)
@@ -197,8 +197,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (sel != cur && sel >= 0) sz.Value = AnimBrowserConfig.SheetSizeChoices[sel];
                 y += rowH + Kit.S(2);
                 // measured: 16 portrait frames at 256 → 192 KB (about 0.1 byte per pixel)
-                int kb = Mathf.RoundToInt(AnimBrowserConfig.SheetFrameCount * AnimBrowserConfig.SheetLongSide * AnimBrowserConfig.SheetLongSide * 1.78f * 0.105f / 1024f);
-                Widgets.Label(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), Kit.S(18)), "≈ " + kb + " KB per animation · applies to new captures", dim: true, small: true);
+                int kb = Mathf.RoundToInt(AnimBrowserConfig.SheetFps * AnimBrowserConfig.SheetLongSide * AnimBrowserConfig.SheetLongSide * 1.78f * 0.105f / 1024f);
+                Widgets.Label(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), Kit.S(18)), "≈ " + kb + " KB per second of animation · applies to new captures", dim: true, small: true);
                 y += Kit.S(22);
             }
             y = SettingSlider(w, y, rowH, lw, AnimBrowserConfig.SheetMaxSeconds, "Longest cycle: {0} s", 2f, 20f, 1f, 1f);

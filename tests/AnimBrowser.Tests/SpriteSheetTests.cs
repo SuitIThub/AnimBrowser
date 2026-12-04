@@ -101,6 +101,26 @@ namespace AnimBrowser.Tests
         }
 
         [Fact]
+        public void Timing_FramesFollowTheFrameRate()
+        {
+            Assert.Equal(20, SheetTiming.FramesFor(2f, 10));
+            Assert.Equal(23, SheetTiming.FramesFor(2.25f, 10)); // rounded up: no part of the cycle is left out
+            Assert.Equal(4, SheetTiming.FramesFor(0.1f, 10));   // a very short clip still plays
+            Assert.Equal(4, SheetTiming.FramesFor(float.NaN, 10));
+            Assert.Equal(240, SheetTiming.FramesFor(20f, 30));  // at most 8 s at 30 fps
+        }
+
+        [Fact]
+        public void Grid_MaxFramesKeepTheSheetWithinTheTextureLimit()
+        {
+            Assert.Equal(342, SheetGrid.MaxFrames(256, 455, 8192));
+            Assert.Equal(90, SheetGrid.MaxFrames(512, 910, 8192));
+            int n = SheetGrid.MaxFrames(512, 910, 8192);
+            Assert.True(SheetGrid.Columns(n) * 512 <= 8192 && SheetGrid.Rows(n) * 910 <= 8192);
+            Assert.True(SheetGrid.Rows(n + 1) * 910 > 8192 || SheetGrid.Columns(n + 1) * 512 > 8192);
+        }
+
+        [Fact]
         public void Timing_UnusableLengthsGiveAUsableCycle()
         {
             // a paused animator reports an endless state length

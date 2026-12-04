@@ -22,7 +22,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         /// <summary>Bone samples per cycle: frame the picture and decide whether the camera follows.</summary>
         private const int SheetSamples = 8;
-        private const int SheetFps = 30;
+        /// <summary>Game steps per second while recording (fixed time step, the most frames per second a sheet can have).</summary>
+        private const int RecordFps = 30;
+        /// <summary>Largest texture side the sheet may have (what every GPU of these games loads).</summary>
+        private const int SheetMaxTexture = 8192;
         private const int SheetJpgQuality = 85;
 
 #if HS2 || AI
@@ -31,7 +34,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private IEnumerator RecordSheet(Entry e, List<OCIChar> selected, List<OCIChar> chars, FrameResult baseFrame,
             CameraFollow.CameraPlan camPlan, bool honorPause, Func<bool> stop, ShotResult res)
         {
-            int n = AnimBrowserConfig.SheetFrameCount;
+            int fps = AnimBrowserConfig.SheetFps;
             int longSide = AnimBrowserConfig.SheetLongSide;
             float maxSec = AnimBrowserConfig.SheetMaxSeconds?.Value ?? 8f;
             var cam = Camera.main;
@@ -42,6 +45,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 foreach (var p in RoleAssign.Phases(e.Card)) phases.Add(p);
             else phases.Add(null);
 
+            CaptureFormats.Size(baseFrame.Format, longSide, out int frameW, out int frameH);
+            int budget = Math.Max(SheetTiming.MinFrames, SheetGrid.MaxFrames(frameW, frameH, SheetMaxTexture) / phases.Count);
             var frames = new List<Texture2D>();
             var meta = new SheetMeta();
             int prevCapture = Time.captureFramerate;
@@ -76,8 +81,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     float len = SheetTiming.CycleSeconds(ClipSeconds(now[0]));
                     float speed = SheetTiming.SpeedFor(len, maxSec);
                     float seconds = len / speed;
+                    // frames from the frame rate; a long card at a high rate is thinned so the sheet still loads
+                    int n = Math.Min(SheetTiming.FramesFor(seconds, fps), budget);
                     float[] times = SheetTiming.FrameTimes(n);
-                    Time.captureFramerate = SheetFps;
+                    Time.captureFramerate = RecordFps;
                     foreach (var c in now) c.animeSpeed = speed;
 
                     int k = 0, cycles = 0;

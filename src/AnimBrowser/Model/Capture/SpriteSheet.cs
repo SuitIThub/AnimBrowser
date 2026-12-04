@@ -13,6 +13,15 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
 
         public static int Rows(int frames) => Math.Max(1, (int)Math.Ceiling(Math.Max(1, frames) / (double)Columns(frames)));
 
+        /// <summary>The most frames whose grid still fits into a texture of <paramref name="maxSide"/> × <paramref name="maxSide"/>.</summary>
+        public static int MaxFrames(int frameW, int frameH, int maxSide)
+        {
+            if (frameW <= 0 || frameH <= 0 || frameW > maxSide || frameH > maxSide) return 1;
+            int n = 1;
+            while (Columns(n + 1) * frameW <= maxSide && Rows(n + 1) * frameH <= maxSide) n++;
+            return n;
+        }
+
         /// <summary>UV rect (Unity: origin bottom left) of frame <paramref name="index"/>.</summary>
         public static (float x, float y, float w, float h) Uv(int index, int cols, int rows)
         {
@@ -100,6 +109,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
             var t = new float[n];
             for (int i = 0; i < n; i++) t[i] = (i + 0.5f) / n;
             return t;
+        }
+
+        public const int MinFrames = 4, MaxFramesPerPhase = 240;
+
+        /// <summary>Frames for a phase of <paramref name="seconds"/> at <paramref name="fps"/> (rounded up, 4–240).</summary>
+        public static int FramesFor(float seconds, int fps)
+        {
+            if (!IsUsable(seconds) || seconds <= 0f || fps <= 0) return MinFrames;
+            double n = Math.Ceiling(seconds * fps - 1e-4);
+            return (int)Math.Max(MinFrames, Math.Min(MaxFramesPerPhase, n));
         }
 
         /// <summary>Playback speed so a cycle of <paramref name="lengthSec"/> fits into <paramref name="maxSec"/> (never slower than 1).</summary>
