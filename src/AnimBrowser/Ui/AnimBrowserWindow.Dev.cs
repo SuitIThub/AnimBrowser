@@ -94,19 +94,23 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 C.StartSmartCapture(scope, new HashSet<CaptureClass> { CaptureClass.NoImage, CaptureClass.OldImage, CaptureClass.AutoCaptured });
                 return scope.Count + " tiles, " + plan.Jobs.Count + " jobs, skipped: " + string.Join("; ", plan.Skipped.Select(s => s.Name + ": " + s.Reason).ToArray());
             };
-            // "phases": the first card with several phases that the selected characters can play; else the first plain tile
+            // "phases": the first card with several phases that the selected characters can play; a name: that tile;
+            // else the first plain tile
             DevJob.Handlers["ab-select"] = arg =>
             {
                 var tree = C.Library;
                 if (tree == null) return "not loaded";
                 C.RefreshCharacters();
-                bool phases = (arg ?? "").Trim() == "phases";
+                string want = (arg ?? "").Trim();
+                bool phases = want == "phases";
+                bool byName = want.Length > 0 && !phases;
                 foreach (var n in Walk(tree.Root))
                 {
                     C.SelectNode(n);
                     foreach (var e in C.Entries)
                     {
-                        bool ok = phases
+                        bool ok = byName ? C.NameOf(e).Equals(want, StringComparison.OrdinalIgnoreCase)
+                            : phases
                             ? e.Card != null && RoleAssign.Phases(e.Card).Count > 1 && C.PlanCapture(new[] { e }).Jobs.Count == 1
                             : e.Card == null;
                         if (!ok) continue;

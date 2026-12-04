@@ -28,40 +28,14 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 #if HS2 || AI
         /// <summary>Records the sheet into <paramref name="res"/> (or sets <c>SheetError</c>). The characters are paused
         /// when this starts and are paused again when it ends; the caller restores the speeds.</summary>
-        private IEnumerator RecordSheet(Entry e, List<OCIChar> selected, List<OCIChar> chars, FrameResult still,
-            List<List<Sphere>> samples, bool honorPause, Func<bool> stop, ShotResult res)
+        private IEnumerator RecordSheet(Entry e, List<OCIChar> selected, List<OCIChar> chars, FrameResult baseFrame,
+            CameraFollow.CameraPlan camPlan, bool honorPause, Func<bool> stop, ShotResult res)
         {
             int n = AnimBrowserConfig.SheetFrameCount;
             int longSide = AnimBrowserConfig.SheetLongSide;
             float maxSec = AnimBrowserConfig.SheetMaxSeconds?.Value ?? 8f;
             var cam = Camera.main;
             if (cam == null) { res.SheetError = "no camera"; yield break; }
-
-            // camera: fixed on the picture's frame, or following a character that walks
-            FrameResult baseFrame = still;
-            float[] sampleTimes = AnimCapturePlanner.SampleTimes(SheetSamples);
-            V3[]? follow = null;
-            try
-            {
-                var centres = samples.Select(Centre).ToList();
-                float height = samples.Count > 0 && samples[0].Count > 0
-                    ? samples[0].Max(s => s.C.Y + s.R) - samples[0].Min(s => s.C.Y - s.R) : 0f;
-                if (centres.Count == sampleTimes.Length
-                    && CameraFollow.IsWalking(centres, height, AnimBrowserConfig.SheetFollowThreshold?.Value ?? 0.35f))
-                {
-                    follow = CameraFollow.Offsets(centres, 0.5f);
-                    var recentred = new List<Sphere>();
-                    for (int i = 0; i < samples.Count; i++)
-                        foreach (var s in samples[i]) recentred.Add(new Sphere(s.C - follow[i], s.R));
-                    baseFrame = ComputeFrame(chars, recentred);
-                }
-            }
-            catch (Exception ex)
-            {
-                follow = null;
-                baseFrame = still;
-                SandboxServices.Log.LogWarning("AnimBrowser SmartCapture: follow camera: " + ex.Message);
-            }
 
             var phases = new List<Phase?>();
             if (e.Card != null && RoleAssign.Phases(e.Card).Count > 0)
@@ -124,7 +98,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                         Texture2D shot;
                         try
                         {
-                            var f = follow == null ? baseFrame : Shift(baseFrame, CameraFollow.OffsetAt(sampleTimes, follow, progress));
+                            var f = FrameAt(baseFrame, camPlan, progress);
                             shot = CameraShot.RenderSmall(cam, f, longSide);
                         }
                         catch (Exception ex) { res.SheetError = ex.Message; yield break; }
@@ -187,13 +161,11 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             return AnimPlaybackService.TryGetClipLengthSeconds(c, out float l) ? l : 0f;
         }
 
-        private static V3 Centre(List<Sphere> spheres)
-        {
-            if (spheres.Count == 0) return V3.Zero;
-            float x = 0, y = 0, z = 0;
-            foreach (var s in spheres) { x += s.C.X; y += s.C.Y; z += s.C.Z; }
-            return new V3(x / spheres.Count, y / spheres.Count, z / spheres.Count);
-        }
+        private static readonly float[] SampleTimesOfPlan = AnimCapturePlanner.SampleTimes(SheetSamples);
+
+        /// <summary>The camera at normalized time <paramref name="t"/> of the cycle (fixed, or following the body).</summary>
+        private static FrameResult FrameAt(FrameResult baseFrame, CameraFollow.CameraPlan plan, float t) =>
+            plan.Follow == null ? baseFrame : Shift(baseFrame, CameraFollow.OffsetAt(SampleTimesOfPlan, plan.Follow, t));
 
         private static FrameResult Shift(FrameResult f, V3 by) => new FrameResult
         {

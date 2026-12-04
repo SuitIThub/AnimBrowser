@@ -139,9 +139,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
                     var next = new V3[n];
                     for (int i = 0; i < n; i++)
                     {
-                        var a = o[Math.Max(0, i - 1)];
-                        var b = o[Math.Min(n - 1, i + 1)];
-                        var avg = (a + b) * 0.5f;
+                        // the ends stay where they are, so a steady walk keeps its exact path
+                        if (i == 0 || i == n - 1) { next[i] = o[i]; continue; }
+                        var avg = (o[i - 1] + o[i + 1]) * 0.5f;
                         next[i] = o[i] * (1f - s) + avg * s;
                     }
                     o = next;
@@ -170,5 +170,39 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
         }
 
         private static V3 Lerp(V3 a, V3 b, float f) => a + (b - a) * f;
+
+        public sealed class CameraPlan
+        {
+            /// <summary>The spheres the frame has to hold: every sample, or (walking) every sample moved back to the mean spot.</summary>
+            public List<Sphere> Framing = new List<Sphere>();
+            /// <summary>Walking: where the body is per sample relative to the mean spot; null = fixed camera.</summary>
+            public V3[]? Follow;
+        }
+
+        /// <summary>Camera for picture and hover animation from the bones measured at each sample time. The picture uses
+        /// the same plan (at its sample time), so a walking character is framed alone, in the format of the animation.</summary>
+        public static CameraPlan Plan(IList<List<Sphere>> samples, float threshold)
+        {
+            var plan = new CameraPlan();
+            foreach (var s in samples) plan.Framing.AddRange(s);
+            if (samples.Count < 2 || samples[0].Count == 0) return plan;
+            var centres = samples.Select(Centre).ToList();
+            float height = samples[0].Max(s => s.C.Y + s.R) - samples[0].Min(s => s.C.Y - s.R);
+            if (!IsWalking(centres, height, threshold)) return plan;
+            var follow = Offsets(centres, 0.5f);
+            plan.Framing = new List<Sphere>();
+            for (int i = 0; i < samples.Count; i++)
+                foreach (var s in samples[i]) plan.Framing.Add(new Sphere(s.C - follow[i], s.R));
+            plan.Follow = follow;
+            return plan;
+        }
+
+        private static V3 Centre(List<Sphere> spheres)
+        {
+            if (spheres.Count == 0) return V3.Zero;
+            float x = 0, y = 0, z = 0;
+            foreach (var s in spheres) { x += s.C.X; y += s.C.Y; z += s.C.Z; }
+            return new V3(x / spheres.Count, y / spheres.Count, z / spheres.Count);
+        }
     }
 }

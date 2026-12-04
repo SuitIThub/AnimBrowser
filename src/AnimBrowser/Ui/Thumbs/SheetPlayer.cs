@@ -16,7 +16,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private string? _key;
         private Texture2D? _sheet;
         private SheetMeta? _meta;
-        private RenderTexture? _rt;
+        private Texture2D? _frame;
         private int _shown = -1, _lastFrame = -10;
         private float _start;
         private readonly HashSet<string> _none = new HashSet<string>();
@@ -48,21 +48,18 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (Time.frameCount - _lastFrame > 2) _start = Time.unscaledTime; // a new hover starts at the beginning
             _lastFrame = Time.frameCount;
             int i = _meta.FrameAt(Time.unscaledTime - _start);
-            if (i != _shown || _rt == null || !_rt.IsCreated())
+            if (i != _shown || _frame == null)
             {
-                if (_rt == null || !_rt.IsCreated())
-                {
-                    Release(rtOnly: true);
-                    _rt = new RenderTexture(_meta.FrameW, _meta.FrameH, 0) { filterMode = FilterMode.Bilinear };
-                    _rt.Create();
-                }
-                var (x, y, w, h) = SheetGrid.Uv(i, _meta.Cols, _meta.Rows);
-                var prev = RenderTexture.active;
-                Graphics.Blit(_sheet, _rt, new Vector2(w, h), new Vector2(x, y));
-                RenderTexture.active = prev;
+                // a plain texture like the tile pictures: a render texture is drawn with another colour space by
+                // the UI (darker, more saturated) and a blit filters the frame once more
+                if (_frame == null)
+                    _frame = new Texture2D(_meta.FrameW, _meta.FrameH, TextureFormat.RGB24, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                int c = i % _meta.Cols, r = i / _meta.Cols;
+                _frame.SetPixels(_sheet.GetPixels(c * _meta.FrameW, (_meta.Rows - 1 - r) * _meta.FrameH, _meta.FrameW, _meta.FrameH));
+                _frame.Apply(false);
                 _shown = i;
             }
-            return _rt;
+            return _frame;
         }
 
         public bool Has(Entry e) => !_none.Contains(e.Key) && (_key == e.Key ? _sheet != null : File.Exists(ThumbPaths.SheetMetaPathFor(e)));
@@ -111,11 +108,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
         }
 
-        public void Release(bool rtOnly = false)
+        public void Release()
         {
-            if (_rt != null) { _rt.Release(); UnityEngine.Object.Destroy(_rt); _rt = null; }
+            if (_frame != null) { UnityEngine.Object.Destroy(_frame); _frame = null; }
             _shown = -1;
-            if (rtOnly) return;
             if (_sheet != null) UnityEngine.Object.Destroy(_sheet);
             _sheet = null;
             _meta = null;

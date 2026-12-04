@@ -269,8 +269,17 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (stop()) yield break;
                 yield return new WaitForEndOfFrame();
 
-                FrameResult? frame = null;
-                try { frame = ComputeFrame(chars, spheres); }
+                // one camera plan for picture and hover animation: a walking character is framed alone (where it is
+                // in the middle of the cycle), so both have the same format
+                FrameResult? frame = null, baseFrame = null;
+                CameraFollow.CameraPlan? camPlan = null;
+                try
+                {
+                    camPlan = CameraFollow.Plan(samples.Count > 0 ? samples : new List<List<Sphere>> { spheres },
+                        AnimBrowserConfig.SheetFollowThreshold?.Value ?? 0.35f);
+                    baseFrame = ComputeFrame(chars, camPlan.Framing);
+                    frame = FrameAt(baseFrame, camPlan, 0.5f);
+                }
                 catch (Exception ex) { res.Error = ex.Message; }
                 if (frame != null && (AnimBrowserConfig.SmartCaptureEyesToCamera?.Value ?? true))
                 {
@@ -291,9 +300,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     }
                     catch (Exception ex) { res.Error = ex.Message; }
                 }
-                if (frame != null && res.Png != null && res.WantSheet)
+                if (baseFrame != null && camPlan != null && res.Png != null && res.WantSheet)
                 {
-                    IEnumerator rec = RecordSheet(e, selected, chars, frame, samples, honorPause, stop, res);
+                    IEnumerator rec = RecordSheet(e, selected, chars, baseFrame, camPlan, honorPause, stop, res);
                     while (rec.MoveNext()) yield return rec.Current;
                 }
             }

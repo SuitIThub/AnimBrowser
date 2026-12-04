@@ -96,7 +96,8 @@ namespace AnimBrowser.Tests
             var jitter = Enumerable.Range(0, 16).Select(i => new V3(i % 2 == 0 ? 0f : 0.3f, 1f, 0f)).ToList();
             var smooth = CameraFollow.Offsets(jitter, 0.8f);
             var rough = CameraFollow.Offsets(jitter, 0f);
-            Assert.True(smooth.Max(o => System.Math.Abs(o.X)) < rough.Max(o => System.Math.Abs(o.X)));
+            // the ends are kept as measured (a steady walk must keep its path); the inside is smoothed
+            Assert.True(smooth.Skip(1).Take(14).Max(o => System.Math.Abs(o.X)) < rough.Skip(1).Take(14).Max(o => System.Math.Abs(o.X)));
         }
 
         [Fact]
@@ -115,6 +116,29 @@ namespace AnimBrowser.Tests
         public void Meta_NotANumberIsRejected()
         {
             Assert.Null(SheetMeta.Parse("{\"frameW\":10,\"frameH\":10,\"cols\":1,\"phaseFrames\":[1],\"phaseSeconds\":[NaN]}"));
+        }
+
+        // one body (head and feet) per sample, the body moved by step metres along x each sample
+        private static List<List<Sphere>> Body(float step, int n) => Enumerable.Range(0, n)
+            .Select(i => new List<Sphere> { new Sphere(new V3(i * step, 1.6f, 0f), 0.15f), new Sphere(new V3(i * step, 0.1f, 0f), 0.1f) })
+            .ToList();
+
+        [Fact]
+        public void Plan_StandingFramesEverything_WalkingOnlyTheBody()
+        {
+            var stand = CameraFollow.Plan(Body(0.01f, 8), 0.35f);
+            Assert.Null(stand.Follow);
+            Assert.Equal(16, stand.Framing.Count);
+
+            var walk = CameraFollow.Plan(Body(0.5f, 8), 0.35f);
+            Assert.NotNull(walk.Follow);
+            // the spheres to frame are the body at one spot: the 3.5 m walk is gone
+            float span = walk.Framing.Max(s => s.C.X) - walk.Framing.Min(s => s.C.X);
+            Assert.True(span < 0.5f, "span " + span);
+            // the still (sample in the middle of the cycle) is framed where the body is then
+            var mid = CameraFollow.OffsetAt(AnimCapturePlanner.SampleTimes(8), walk.Follow!, 0.5f);
+            float meanX = Enumerable.Range(0, 8).Average(i => i * 0.5f);
+            Assert.True(System.Math.Abs(4 * 0.5f - meanX - mid.X) < 0.6f, "mid " + mid.X);
         }
 
         [Fact]
