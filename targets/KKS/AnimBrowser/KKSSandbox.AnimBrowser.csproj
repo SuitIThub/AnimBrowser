@@ -12,7 +12,25 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="$(SrcRoot)AnimBrowser\Model\**\Data\*.tsv">
+      <LogicalName>AnimBrowserNext.Data.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(AssetsRoot)ab-icons.png">
+      <LogicalName>$(AssemblyName).ab-icons.png</LogicalName>
+      <Link>ab-icons.png</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(AssetsRoot)ab-icons.json">
+      <LogicalName>$(AssemblyName).ab-icons.json</LogicalName>
+      <Link>ab-icons.json</Link>
+    </EmbeddedResource>
     <Content Include="$(AssetsRoot)anim-icon.png" CopyToOutputDirectory="Always" Link="anim-icon.png" />
+    <EmbeddedResource Include="$(SrcRoot)AnimBrowser\Help\handbook.md">
+      <LogicalName>AnimBrowserNext.Help.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="$(AssetsRoot)anim-logo.png">
+      <LogicalName>$(AssemblyName).anim-logo.png</LogicalName>
+      <Link>anim-logo.png</Link>
+    </EmbeddedResource>
     <EmbeddedResource Include="$(AssetsRoot)anim-icon.png">
       <LogicalName>$(AssemblyName).anim-icon.png</LogicalName>
       <Link>anim-icon.png</Link>

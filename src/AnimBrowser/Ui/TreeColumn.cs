@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using HS2SandboxPlugin.AnimBrowserNext.Model.Library;
+using UnityEngine;
+
+namespace HS2SandboxPlugin.AnimBrowserNext.Ui
+{
+    /// <summary>Left column (spec §5.1): search, shortcuts (favourites, recent), Library | Original switch and the nested
+    /// tree. While searching, every node shows how many tiles match below it and nodes without hits fade.</summary>
+    internal sealed class TreeColumn
+    {
+        private const string ScrollId = "ab_tree";
+        private readonly AnimBrowserWindow _w;
+        private readonly List<(LibraryNode Node, int Depth)> _rows = new List<(LibraryNode, int)>();
+        private readonly Dictionary<string, int> _animCount = new Dictionary<string, int>(StringComparer.Ordinal);
+        private int _rowsTreeVersion = -1, _rowsExpandHash, _countsVersion = -1;
+        private string _rowsQuery = "";
+        private bool _rowsOriginal;
+        private string _searchText = "";
+        private float _searchChangedAt = -1f;
+
+        private readonly TagFilterSection _tags;
+
+        public TreeColumn(AnimBrowserWindow w)
+        {
+            _w = w;
+            _tags = new TagFilterSection(w);
+        }
+
+        private AnimController C => _w.C;
+
+        public void Draw(Rect r)
+        {
+            var t = Kit.T;
+            if (Event.current.type == EventType.Repaint) Gfx.Rect(r, Kit.PanelBg * new Color(1, 1, 1, t.PanelAlpha), t.RadiusPanel);
+            Rect inner = new Rect(r.x + Kit.S(6), r.y + Kit.S(6), r.width - Kit.S(12), r.height - Kit.S(12));
+            float y = inner.y, rowH = t.RowH;
+
+            // search (debounced: the index walks thousands of rows)
+            string typed = Widgets.TextField(new Rect(inner.x, y, inner.width, rowH), "ab_search", _searchText, "Search animations…", "search");
+            if (typed != _searchText)
+            {
+                _searchText = typed;
+                _searchChangedAt = Time.realtimeSinceStartup;
+            }
+            if (_searchChangedAt > 0 && Time.realtimeSinceStartup - _searchChangedAt > 0.2f)
+            {
+                _searchChangedAt = -1f;
+                C.SetQuery(_searchText);
+            }
+            y += rowH + Kit.S(6);
+
+            // shortcuts
+            float half = (inner.width - Kit.S(4)) * 0.5f;
+            if (Widgets.Button(new Rect(inner.x, y, half, rowH), "Favourites", "star", C.View == ViewKind.Favorites ? ButtonKind.Primary : ButtonKind.Ghost))
+                C.ShowView(C.View == ViewKind.Favorites ? ViewKind.Node : ViewKind.Favorites);
+            if (Widgets.Button(new Rect(inner.x + half + Kit.S(4), y, half, rowH), "Recent", "history", C.View == ViewKind.Recent ? ButtonKind.Primary : ButtonKind.Ghost))
+                C.ShowView(C.View == ViewKind.Recent ? ViewKind.Node : ViewKind.Recent);
+            y += rowH + Kit.S(6);
+
+            // library | original
+            int view = Widgets.Tabs(new Rect(inner.x, y, inner.width, rowH), new[] { "Library", "Original" }, C.Options.OriginalView ? 1 : 0);
+            if ((view == 1) != C.Options.OriginalView) C.SetOriginalView(view == 1);
+            y += rowH + Kit.S(6);
+
+            // tag filter (fold-out, at most ~45 % of the column)
+            y += _tags.Draw(new Rect(inner.x, y, inner.width, inner.yMax - y), (inner.yMax - y) * 0.45f);
+
+            Rect list = new Rect(inner.x, y, inner.width, inner.yMax - y);
+            var tree = C.Tree;
+            if (tree == null)
+            {
+                Widgets.Empty(list, "refresh-cw", "Loading…");
+                return;
+            }
+            EnsureRows(tree);
+            float itemH = Kit.S(24);
+            float scroll = VirtualScroll.Begin(list, ScrollId, _rows.Count * itemH);
+            try
+            {
+                float cw = VirtualScroll.ContentWidth(list, _rows.Count * itemH);
+                int first = Mathf.Max(0, (int)(scroll / itemH) - 1);
+                int last = Mathf.Min(_rows.Count - 1, (int)((scroll + list.height) / itemH) + 1);
+                for (int i = first; i <= last; i++)
+                    DrawRow(new Rect(0, i * itemH - scroll, cw, itemH), _rows[i].Node, _rows[i].Depth);
+            }
+            finally
+            {
+                VirtualScroll.End();
+            }
+        }
+
+        private int ExpandHash()
+        {
+            int h = C.Options.Expanded.Count;
+            foreach (var id in C.Options.Expanded) h = h * 31 + id.GetHashCode();
+            return h;
+        }
+
+        /// <summary>Visible rows: expanded branches; while searching, every branch with hits is open.</summary>
+        private void EnsureRows(LibraryTree tree)
+        {
+            int eh = ExpandHash();
+            if (_rowsTreeVersion == C.TreeVersion && _rowsExpandHash == eh && _rowsQuery == C.Query && _rowsOriginal == C.Options.OriginalView) return;
+            _rowsTreeVersion = C.TreeVersion;
+            _rowsExpandHash = eh;
+            _rowsQuery = C.Query;
+            _rowsOriginal = C.Options.OriginalView;
+            _rows.Clear();
+            var hits = C.SearchHits;
+            void Walk(LibraryNode n, int depth)
+            {
+                foreach (var ch in n.Children)
+                {
+                    if (hits != null && !hits.CountByNode.ContainsKey(ch.Id)) continue;
+                    _rows.Add((ch, depth));
+                    bool open = hits != null || C.Options.Expanded.Contains(ch.Id);
+                    if (open) Walk(ch, depth + 1);
+                }
+            }
+            Walk(tree.Root, 0);
+        }
+
+        private int AnimCount(LibraryTree tree, LibraryNode n)
+        {
+            if (_countsVersion != C.TreeVersion)
+            {
+                _animCount.Clear();
+                _countsVersion = C.TreeVersion;
+            }
+            if (_animCount.TryGetValue(n.Id, out int c)) return c;
+            var snap = C.Snapshot;
+            c = 0;
+            if (snap != null)
+                foreach (var cat in tree.CatsBelow(n))
+                    foreach (var a in snap.AnimsOf(cat.Group, cat.Id))
+                        if (!tree.Data.HideNonStudio || a.StudioListed) c++;
+            _animCount[n.Id] = c;
+            return c;
+        }
+
+        private void DrawRow(Rect r, LibraryNode n, int depth)
+        {
+            var tree = C.Tree!;
+            bool selected = C.View == ViewKind.Node && C.SelectedNode == n;
+            bool hover = Kit.Hover(r) && !Menus.BlocksPointer();
+            float indent = Kit.S(14) * depth;
+            Rect arrow = new Rect(r.x + indent, r.y, Kit.S(18), r.height);
+            bool hasKids = n.Children.Count > 0;
+            bool open = C.SearchHits != null || C.Options.Expanded.Contains(n.Id);
+            string count;
+            if (C.SearchHits != null) count = C.SearchHits.CountByNode.TryGetValue(n.Id, out int h) ? h.ToString() : "0";
+            else count = AnimCount(tree, n).ToString();
+            if (Event.current.type == EventType.Repaint)
+            {
+                if (selected) Gfx.Rect(r, Kit.Accent * new Color(1, 1, 1, 0.22f), Kit.S(5));
+                else if (hover) Gfx.Rect(r, Kit.CardHover, Kit.S(5));
+                if (hasKids) Icons.Draw(Kit.Sq(arrow, Kit.S(14)), open ? "chevron-down" : "chevron-right", Kit.TextDim);
+                string icon = n.Kind == NodeKind.Folder ? (open && hasKids ? "folder-open" : "folder") : n.Kind == NodeKind.Group ? "layers" : "film";
+                Rect ir = new Rect(arrow.xMax, r.center.y - Kit.S(8), Kit.S(16), Kit.S(16));
+                Icons.Draw(ir, icon, n.IsAuto || n.Kind != NodeKind.Folder ? Kit.TextDim : Kit.Accent);
+                float cw = Kit.TextWidth(count, Kit.Small) + Kit.S(6);
+                Rect nameR = new Rect(ir.xMax + Kit.S(6), r.y, r.xMax - ir.xMax - Kit.S(10) - cw, r.height);
+                Gfx.Text(nameR, Kit.Fit(n.Name, Kit.Body, nameR.width), Kit.Body, selected ? Kit.Text : Kit.Text * new Color(1, 1, 1, 0.92f));
+                Gfx.Text(new Rect(r.xMax - cw, r.y, cw, r.height), count, Kit.Small, Kit.TextDim);
+            }
+            if (hasKids && Widgets.Clicked(arrow))
+            {
+                ToggleOpen(n);
+                return;
+            }
+            if (Widgets.Clicked(r, 1))
+            {
+                Menus.Open("ab_node", Event.current.mousePosition, _w.NodeMenu(n));
+                return;
+            }
+            if (Widgets.Clicked(r))
+            {
+                if (selected && hasKids) ToggleOpen(n);
+                else
+                {
+                    C.SelectNode(n);
+                    if (hasKids && !C.Options.Expanded.Contains(n.Id)) C.Options.Expanded.Add(n.Id);
+                }
+            }
+            if (hover && Kit.Fit(n.Name, Kit.Body, r.width) != n.Name) Tooltip.Set(r, n.Name);
+        }
+
+        private void ToggleOpen(LibraryNode n)
+        {
+            if (!C.Options.Expanded.Remove(n.Id)) C.Options.Expanded.Add(n.Id);
+        }
+
+        public void FocusSearch() => _w.FocusSearchPending = true;
+
+        public void ClearSearch()
+        {
+            _searchText = "";
+            _searchChangedAt = -1f;
+            C.SetQuery("");
+        }
+    }
+}

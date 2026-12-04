@@ -1,4 +1,6 @@
 using BepInEx;
+using HS2SandboxPlugin.AnimBrowserNext;
+using HS2SandboxPlugin.AnimBrowserNext.Ui;
 using KKAPI.Studio.UI;
 using UnityEngine;
 
@@ -9,11 +11,13 @@ namespace HS2SandboxPlugin
     public class AnimBrowserModulePlugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.kks.sandbox.animbrowser";
-        public const string PluginName = "KKS Sandbox - Anim Browser";
+        public const string PluginName = "Anim Browser (KKS)";
         public const string PluginVersion = AnimBrowserVersionInfo.Version;
 
         private static Texture2D _icon = null!;
         private static ToolbarToggle _toolbarToggle = null!;
+
+        private SandboxGUI? _gui;
 
         private void Awake()
         {
@@ -24,19 +28,19 @@ namespace HS2SandboxPlugin
 
         private void Start()
         {
-            var gui = gameObject.AddComponent<SandboxGUI>();
-            var previewStage = gameObject.AddComponent<AnimPreviewStage>();
-            var animWindow = gameObject.AddComponent<AnimBrowserWindow>();
-            animWindow.BindPreviewStage(previewStage);
-            gui.RegisterWindow(SandboxWindowKeys.AnimBrowser, animWindow, initialVisible: false);
+            _gui = gameObject.AddComponent<SandboxGUI>();
+            var window = gameObject.AddComponent<AnimBrowserWindow>();
+            gameObject.AddComponent<HS2SandboxPlugin.AnimBrowserNext.Integration.DevJob>();
+            AnimBrowserApi.Gui = _gui;
+            _gui.RegisterWindow(SandboxWindowKeys.AnimBrowser, window, initialVisible: false);
 
             _icon = ToolbarIconLoader.LoadPng("anim-icon.png");
             _toolbarToggle = CustomToolbarButtons.AddLeftToolbarToggle(
                 _icon,
-                onValueChanged: val => gui.SetAnimBrowserVisible(val));
-            _toolbarToggle.Value = gui.IsAnimBrowserVisible;
+                onValueChanged: val => _gui.SetAnimBrowserVisible(val));
+            _toolbarToggle.Value = _gui.IsAnimBrowserVisible;
 
-            gui.WindowVisibilityChanged += (key, visible) =>
+            _gui.WindowVisibilityChanged += (key, visible) =>
             {
                 if (key == SandboxWindowKeys.AnimBrowser && _toolbarToggle != null)
                     _toolbarToggle.Value = visible;

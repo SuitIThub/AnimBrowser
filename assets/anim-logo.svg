@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <!-- artist's mannequin in stride with motion lines (Anim Browser), same build as the Pose Browser mannequin:
+       body parts cut back around each ball joint. Shifted 10.5 right inside the group so the whole mark is centred. -->
+  <defs>
+    <mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/>
+      <g fill="#000">
+        <circle cx="43" cy="29" r="5.6"/>
+        <circle cx="36" cy="40" r="5.2"/>
+        <circle cx="61" cy="28" r="5.6"/>
+        <circle cx="69" cy="39" r="5.2"/>
+        <circle cx="47" cy="58" r="5.8"/>
+        <circle cx="57" cy="58" r="5.8"/>
+        <circle cx="41" cy="75" r="5.4"/>
+        <circle cx="65" cy="74" r="5.4"/>
+        <rect x="49" y="20.5" width="8" height="4"/>
+      </g>
+    </mask>
+  </defs>
+  <g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(10.5,0)">
+    <g mask="url(#gaps)">
+      <ellipse cx="53" cy="12" rx="7" ry="8.6" stroke="none"/>
+      <path d="M43 27 Q53 23.5 63 27 L60 46 Q53 49 46 46 Z" stroke-width="1.0"/>
+      <ellipse cx="52" cy="53" rx="8.6" ry="6.2" stroke="none"/>
+      <path d="M43 29 L36 40" stroke-width="6.4" fill="none"/>
+      <path d="M36 40 L31 52" stroke-width="5.4" fill="none"/>
+      <path d="M61 28 L69 39" stroke-width="6.4" fill="none"/>
+      <path d="M69 39 L76 48" stroke-width="5.4" fill="none"/>
+      <path d="M47 58 L41 75" stroke-width="7.4" fill="none"/>
+      <path d="M41 75 L31 90" stroke-width="6.4" fill="none"/>
+      <path d="M57 58 L65 74" stroke-width="7.4" fill="none"/>
+      <path d="M65 74 L70 93" stroke-width="6.4" fill="none"/>
+    </g>
+    <g stroke="none">
+      <circle cx="43" cy="29" r="3.3"/>
+      <circle cx="36" cy="40" r="3.0"/>
+      <circle cx="61" cy="28" r="3.3"/>
+      <circle cx="69" cy="39" r="3.0"/>
+      <circle cx="47" cy="58" r="3.5"/>
+      <circle cx="57" cy="58" r="3.5"/>
+      <circle cx="41" cy="75" r="3.2"/>
+      <circle cx="65" cy="74" r="3.2"/>
+      <rect x="51" y="21" width="4" height="3.2" rx="1.2"/>
+    </g>
+      <g stroke-width="4.0" fill="none" opacity="0.75">
+        <path d="M8 33 L22 33"/>
+        <path d="M3 49 L19 49"/>
+        <path d="M9 65 L23 65"/>
+      </g>
+    </g>
+  </g>
+</svg>
