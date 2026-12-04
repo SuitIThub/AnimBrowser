@@ -142,14 +142,16 @@ namespace AnimBrowser.Tests
         }
 
         [Fact]
-        public void Follow_OffsetAtInterpolatesCyclically()
+        public void Follow_OffsetAtGoesOnAfterTheLastSample()
         {
             var times = new[] { 0f, 0.25f, 0.5f, 0.75f };
             var off = new[] { new V3(0, 0, 0), new V3(1, 0, 0), new V3(2, 0, 0), new V3(3, 0, 0) };
             Assert.Equal(0.5f, CameraFollow.OffsetAt(times, off, 0.125f).X, 3);
             Assert.Equal(2f, CameraFollow.OffsetAt(times, off, 0.5f).X, 3);
-            Assert.Equal(1.5f, CameraFollow.OffsetAt(times, off, 0.875f).X, 3); // back towards the first sample
-            Assert.Equal(0.5f, CameraFollow.OffsetAt(times, off, 1.125f).X, 3);  // wraps
+            // a walking body is further on at the end of the cycle, not back at the start
+            Assert.Equal(3.5f, CameraFollow.OffsetAt(times, off, 0.875f).X, 3);
+            Assert.Equal(4f, CameraFollow.OffsetAt(times, off, 1.0f).X, 3);
+            Assert.Equal(4f, CameraFollow.OffsetAt(times, off, 1.3f).X, 3); // never past the end of the cycle
             Assert.Equal(0f, CameraFollow.OffsetAt(new float[0], new V3[0], 0.3f).X);
         }
     }

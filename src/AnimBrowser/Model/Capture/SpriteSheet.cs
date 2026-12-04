@@ -151,22 +151,19 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
             return o;
         }
 
-        /// <summary>The offset at normalized time <paramref name="t"/>, linear between the samples taken at
-        /// <paramref name="times"/> (ascending in [0,1)); the cycle wraps from the last sample back to the first.</summary>
+        /// <summary>The offset at normalized time <paramref name="t"/> (clamped to the cycle), linear between the samples
+        /// taken at <paramref name="times"/> (ascending in [0,1)). Before the first and after the last sample the movement
+        /// goes on in the same direction: a walking body is further on at the end of the cycle, not back at the start.</summary>
         public static V3 OffsetAt(float[] times, V3[] offsets, float t)
         {
             int n = Math.Min(times.Length, offsets.Length);
             if (n == 0) return V3.Zero;
             if (n == 1) return offsets[0];
-            t -= (float)Math.Floor(t);
-            for (int i = 0; i < n; i++)
-            {
-                float a = times[i], b = i + 1 < n ? times[i + 1] : times[0] + 1f;
-                float tt = t < a && i == 0 ? t + 1f : t;
-                if (i == 0 && t < a) { a = times[n - 1]; b = times[0] + 1f; return Lerp(offsets[n - 1], offsets[0], (tt - a) / (b - a)); }
-                if (tt >= a && tt < b) return Lerp(offsets[i], offsets[(i + 1) % n], (tt - a) / (b - a));
-            }
-            return offsets[n - 1];
+            t = Math.Max(0f, Math.Min(1f, t));
+            int k = 0;
+            while (k < n - 2 && t >= times[k + 1]) k++;
+            float a = times[k], b = times[k + 1];
+            return Lerp(offsets[k], offsets[k + 1], b > a ? (t - a) / (b - a) : 0f);
         }
 
         private static V3 Lerp(V3 a, V3 b, float f) => a + (b - a) * f;
