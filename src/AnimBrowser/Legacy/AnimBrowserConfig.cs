@@ -17,6 +17,9 @@ namespace HS2SandboxPlugin
         public static ConfigEntry<KeyboardShortcut>? HotkeyToggleUndockedControls;
         public static ConfigEntry<int>? HistoryMaxEntries;
         public static ConfigEntry<KeyboardShortcut>? HotkeyUndo, HotkeyRedo, HotkeyToggleStash;
+        public static ConfigEntry<float>? SmartCaptureSettle, SmartCaptureSideAngle, SmartCapturePitch, SmartCaptureMargin;
+        public static ConfigEntry<bool>? SmartCaptureEyesToCamera;
+        public static ConfigEntry<int>? SmartCaptureGeneration, SmartCaptureLongSide;
 
         private const string KeyboardSection = "Anim Browser · Keyboard shortcuts";
 
@@ -36,6 +39,21 @@ namespace HS2SandboxPlugin
                 "History entries per character",
                 200,
                 new ConfigDescription("How many undo steps are kept per character.", new AcceptableValueRange<int>(10, 2000)));
+
+            const string sc = "Anim Browser · Smart capture";
+            SmartCaptureSettle = cfg.Bind(sc, "Settle time", 1.0f,
+                new ConfigDescription("Seconds to wait after applying an animation (hair and clothes physics) before measuring and shooting.", new AcceptableValueRange<float>(0.2f, 10f)));
+            SmartCaptureSideAngle = cfg.Bind(sc, "Side angle", 30f,
+                new ConfigDescription("Degrees the camera is turned away from the front of the figures.", new AcceptableValueRange<float>(0f, 90f)));
+            SmartCapturePitch = cfg.Bind(sc, "From above", 15f,
+                new ConfigDescription("Degrees the camera looks down on the figures.", new AcceptableValueRange<float>(0f, 45f)));
+            SmartCaptureMargin = cfg.Bind(sc, "Margin", 0.05f,
+                new ConfigDescription("Empty border around the figures, as a share of the picture.", new AcceptableValueRange<float>(0f, 0.2f)));
+            SmartCaptureEyesToCamera = cfg.Bind(sc, "Eyes to camera", true, "Characters look into the capture camera (their eye setting is put back after).");
+            SmartCaptureLongSide = cfg.Bind(sc, "Image size", 384,
+                new ConfigDescription("Long side of the saved thumbnail in pixels.", new AcceptableValueRange<int>(128, 1024)));
+            SmartCaptureGeneration = cfg.Bind(sc, "Mark generation", 1,
+                new ConfigDescription("Images marked with this generation count as auto-captured. Raise it to make every earlier auto-capture count as old.", new AcceptableValueRange<int>(1, 1000)));
 
             const string windowHk =
                 "Uses BepInEx KeyboardShortcut (main key + optional modifiers in Configuration Manager). " +

@@ -490,7 +490,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         // ------------------------------------------------------------------ characters
 
-        private void RefreshCharacters()
+        internal void RefreshCharacters()
         {
             _selectedChars.Clear();
             try
@@ -554,6 +554,26 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 _applySelectionKey = selKey;
                 _roundRobin.Clear();
             }
+            Phase want = phase ?? RoleAssign.DefaultPhase(e.Card);
+            string rrKey = e.Card.Id + "|" + (int)want;
+            _roundRobin.TryGetValue(rrKey, out int offset);
+            var plan = AssignFor(e.Card, want, chars, offset);
+            _roundRobin[rrKey] = offset + 1;
+            if (plan.Count == 0)
+            {
+                Message("No selected character fits the roles of this card.");
+                return;
+            }
+            var touched = plan.Select(p => p.Char).Distinct().ToList();
+            EnsureRecorded(touched);
+            foreach (var (c, anim) in plan) Playback.Apply(anim, c);
+            Record(touched, "Apply card", e.Card.Id);
+            Used(e.Key);
+        }
+
+        /// <summary>Which of <paramref name="chars"/> gets which animation of the card (roles + priority list).</summary>
+        internal List<(OCIChar Char, AnimRef Anim)> AssignFor(CardData card, Phase? phase, List<OCIChar> chars, int offset)
+        {
             var females = CharacterRoles.Of(CharacterConfig, chars, true);
             var males = CharacterRoles.Of(CharacterConfig, chars, false);
             var anyone = CharacterRoles.Of(CharacterConfig, chars, null);
@@ -564,21 +584,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (!ids.TryGetValue(c, out int i)) { i = byId.Count; ids[c] = i; byId.Add(c); }
                 return i;
             }
-            Phase want = phase ?? RoleAssign.DefaultPhase(e.Card);
-            string rrKey = e.Card.Id + "|" + (int)want;
-            _roundRobin.TryGetValue(rrKey, out int offset);
-            var plan = RoleAssign.Assign(e.Card, want, females.Select(Id).ToList(), males.Select(Id).ToList(), anyone.Select(Id).ToList(), offset);
-            _roundRobin[rrKey] = offset + 1;
-            if (plan.Count == 0)
-            {
-                Message("No selected character fits the roles of this card.");
-                return;
-            }
-            var touched = plan.Select(p => byId[p.Char]).Distinct().ToList();
-            EnsureRecorded(touched);
-            foreach (var (c, anim) in plan) Playback.Apply(anim, byId[c]);
-            Record(touched, "Apply card", e.Card.Id);
-            Used(e.Key);
+            var plan = RoleAssign.Assign(card, phase, females.Select(Id).ToList(), males.Select(Id).ToList(), anyone.Select(Id).ToList(), offset);
+            return plan.Select(p => (byId[p.Char], p.Anim)).ToList();
         }
 
         /// <summary>The first action on a character records its state before it, so undo can go back to it.</summary>

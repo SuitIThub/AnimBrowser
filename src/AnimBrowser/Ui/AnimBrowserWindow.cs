@@ -20,7 +20,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         internal AnimPreview Preview = null!;
 
         /// <summary>What the middle column shows.</summary>
-        internal enum Middle { Gallery, Organize, Review, Help }
+        internal enum Middle { Gallery, Organize, Review, Help, Capture }
         internal Middle MiddleView = Middle.Gallery;
 
         private float _hiddenSince = -1f;
@@ -152,7 +152,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             ApplyStyle();
             DrawFloatingControls();
             DrawFloatingStash();
-            if (!isVisible) return;
+            if (!isVisible)
+            {
+                // a running capture keeps its overlay even with the window closed
+                bool shown = false;
+                DrawCaptureInstead(ref shown);
+                return;
+            }
             if (DrawInstead()) return;
             HandleResize();
             windowRect = GUI.Window(windowID, windowRect, DrawContents, GUIContent.none, GUIStyle.none);
@@ -322,6 +328,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 case Middle.Organize: DrawOrganize(rest.R(), ref drawn); break;
                 case Middle.Review: DrawReview(rest.R(), ref drawn); break;
                 case Middle.Help: DrawHelp(rest.R(), ref drawn); break;
+                case Middle.Capture: DrawCaptureStart(rest.R(), ref drawn); break;
             }
             if (!drawn)
             {
@@ -333,6 +340,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         partial void DrawOrganize(Rect r, ref bool drawn);
         partial void DrawReview(Rect r, ref bool drawn);
         partial void DrawHelp(Rect r, ref bool drawn);
+        partial void DrawCaptureStart(Rect r, ref bool drawn);
 
         private void Splitter(Rect r, int which, float currentW)
         {
