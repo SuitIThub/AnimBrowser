@@ -8,7 +8,11 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         private HandbookView? _help;
 
-        partial void InitExtras() => UpdateCheck.Start(this);
+        partial void InitExtras()
+        {
+            UpdateCheck.Start(this);
+            RegisterDevCommands();
+        }
 
         /// <summary>Opens the handbook at a page (<see cref="Model.Help.HelpTopics"/>; null = where it was).</summary>
         internal void OpenHelp(string? pageId = null)

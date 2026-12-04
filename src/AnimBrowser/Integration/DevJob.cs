@@ -20,9 +20,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Integration
         private float _waitUntil;
         private bool _active;
 
-        private void Start()
+        private float _pollAt;
+
+        private void Start() => TryBegin();
+
+        /// <summary>Picks up a job file (at start, and every 2 s later, so a running Studio takes further jobs).</summary>
+        private void TryBegin()
         {
-            if (!File.Exists(JobPath)) { enabled = false; return; }
+            if (!File.Exists(JobPath)) return;
+            _lines.Clear();
+            _log.Clear();
             foreach (var l in File.ReadAllLines(JobPath))
                 if (l.Trim().Length > 0 && !l.TrimStart().StartsWith("#")) _lines.Add(l.Trim());
             File.Move(JobPath, JobPath + ".running");
@@ -31,7 +38,14 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Integration
 
         private void Update()
         {
-            if (!_active || Time.realtimeSinceStartup < _waitUntil) return;
+            if (!_active)
+            {
+                if (Time.realtimeSinceStartup < _pollAt) return;
+                _pollAt = Time.realtimeSinceStartup + 2f;
+                try { TryBegin(); } catch (Exception) { /* next poll */ }
+                return;
+            }
+            if (Time.realtimeSinceStartup < _waitUntil) return;
             if (!StudioCatalogReader.IsReady) return;
             if (_lines.Count == 0) { Finish(); return; }
             string line = _lines[0];

@@ -48,6 +48,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         public LibraryTree? Tree => Options.OriginalView ? Original : Library;
         public SearchIndex? Search { get; private set; }
         public bool Loading => Library == null;
+        public string LoadInfo { get; private set; } = "";
         public string LoadingText { get; private set; } = "Waiting for Studio's animation list…";
         private volatile LoadResult? _loaded;
         private bool _loadStarted;
@@ -238,6 +239,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             public string? ImportNote;
             public bool Imported;
             public Exception? Error;
+            public long AutoMs;
         }
 
         private void StartLoad()
@@ -262,7 +264,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 var r = new LoadResult { Snapshot = snap };
                 try
                 {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
                     r.Auto = AutoOrganizer.Run(snap);
+                    r.AutoMs = sw.ElapsedMilliseconds;
                     if (libJson != null) r.Data = LibraryData.FromJson(libJson);
                     else if (legacy != null)
                     {
@@ -292,7 +296,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             Snapshot = r.Snapshot;
             Auto = r.Auto;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             SetData(r.Data);
+            LoadInfo = r.Snapshot.Anims.Count + " anims · auto organizer " + r.AutoMs + " ms (worker) · tree build " + sw.ElapsedMilliseconds + " ms (main)";
+            SandboxServices.Log.LogInfo("AnimBrowser: " + LoadInfo);
             if (r.Imported)
             {
                 ImportNote = r.ImportNote;
