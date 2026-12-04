@@ -97,6 +97,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
 #if HS2 || AI
             if (SmartCaptureActive) { Message("A capture is already running."); return; }
+            EndCapturePreview(); // the preview's snapshot puts the scene back; the run takes its own
             var plan = PlanCapture(scope);
             var byKey = scope.GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
             var jobs = plan.Chosen(chosen).Select(j => byKey[j.Key]).ToList();
@@ -124,7 +125,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             var summary = new SmartSummary { Skipped = skipped };
             AnimSceneSnapshot? snap = null;
             CharacterMeasure.ClearCache();
-            int gen = SmartGeneration, done = 0;
+            int done = 0;
             try
             {
                 snap = AnimSceneSnapshot.Take(SceneCharacters(), selected, SpeedBeforePause);
@@ -135,81 +136,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     string name = NameOf(e);
                     SmartProgressText = (done + 1) + " / " + jobs.Count + " · " + name;
                     SmartProgress01 = done / (float)jobs.Count;
-                    List<OCIChar> chars;
-                    string? err = null;
-                    try
-                    {
-                        chars = ApplyForCapture(e, selected);
-                        foreach (var c in SceneCharacters()) AnimSceneSnapshot.SetVisible(c, chars.Contains(c));
-                        foreach (var c in chars)
-                        {
-                            AnimPlaybackService.SetForceLoop(new[] { c }, true);
-                            if (c.animeSpeed <= 0f) c.animeSpeed = 1f;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        chars = new List<OCIChar>();
-                        err = ex.Message;
-                    }
-                    if (chars.Count == 0)
-                    {
-                        Fail(summary, name, err ?? "could not be applied");
-                        done++;
-                        continue;
-                    }
-                    IEnumerator wait = Wait(AnimBrowserConfig.SmartCaptureSettle?.Value ?? 1f);
-                    while (wait.MoveNext()) yield return wait.Current;
+                    var res = new ShotResult();
+                    IEnumerator shoot = ShootEntry(e, selected, snap, AnimBrowserConfig.ThumbnailLongSide, true, () => _smartCancel, res, null);
+                    while (shoot.MoveNext()) yield return shoot.Current;
                     if (_smartCancel) break;
-
-                    // measure the bones over one cycle (paused at each sample time), then hold the middle
-                    var speeds = chars.Select(c => c.animeSpeed).ToList();
-                    foreach (var c in chars) c.animeSpeed = 0f;
-                    var spheres = new List<Sphere>();
-                    foreach (float t in AnimCapturePlanner.SampleTimes(8))
-                    {
-                        foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, t);
-                        yield return null;
-                        yield return new WaitForEndOfFrame();
-                        try { foreach (var c in chars) spheres.AddRange(CharacterMeasure.Spheres(c)); }
-                        catch (Exception ex) { SandboxServices.Log.LogWarning("AnimBrowser SmartCapture: measure: " + ex.Message); }
-                    }
-                    foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, 0.5f);
-                    IEnumerator hold = Wait(0.3f);
-                    while (hold.MoveNext()) yield return hold.Current;
-                    if (_smartCancel) break;
-                    yield return new WaitForEndOfFrame();
-
-                    FrameResult? frame = null;
-                    try { frame = ComputeFrame(chars, spheres); }
-                    catch (Exception ex) { err = ex.Message; }
-                    if (frame != null && (AnimBrowserConfig.SmartCaptureEyesToCamera?.Value ?? true))
-                    {
-                        var camPos = new Vector3(frame.Position.X, frame.Position.Y, frame.Position.Z);
-                        foreach (var c in chars)
-                            try { EyeTarget.LookAt(c, camPos); }
-                            catch (Exception) { /* eyes are a nicety */ }
-                        IEnumerator eyes = Wait(0.35f);
-                        while (eyes.MoveNext()) yield return eyes.Current;
-                        yield return new WaitForEndOfFrame();
-                    }
-                    byte[]? png = null;
-                    if (frame != null)
-                    {
-                        try
-                        {
-                            png = CameraShot.Render(Camera.main ?? throw new InvalidOperationException("no camera"), frame, gen,
-                                AnimBrowserConfig.ThumbnailLongSide);
-                        }
-                        catch (Exception ex) { err = ex.Message; }
-                    }
-                    for (int i = 0; i < chars.Count; i++)
-                    {
-                        chars[i].animeSpeed = speeds[i];
-                        snap.RestoreEyesOf(chars[i]);
-                    }
-                    if (png != null) Commit(e, png, summary);
-                    else Fail(summary, name, err ?? "no picture");
+                    if (res.Png != null) Commit(e, res.Png, summary);
+                    else Fail(summary, name, res.Error ?? "no picture");
                     done++;
                 }
             }
@@ -229,12 +161,133 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
         }
 
-        private IEnumerator Wait(float seconds)
+        private sealed class ShotResult
+        {
+            public byte[]? Png;
+            public string? Error;
+        }
+
+        /// <summary>What the preview measured for its current tile, so a camera change only re-renders.</summary>
+        private sealed class MeasuredEntry
+        {
+            public string Key = "";
+            public List<OCIChar> Chars = new List<OCIChar>();
+            public List<Sphere> Spheres = new List<Sphere>();
+        }
+
+        /// <summary>One tile: apply it, hide everyone else, settle, measure the bones over one cycle, hold the middle, take
+        /// the picture. The run restores the speeds afterwards; the preview (<paramref name="reuse"/> given) keeps the
+        /// characters paused in the middle of the cycle and remembers the measure for the next render of the same tile.</summary>
+        private IEnumerator ShootEntry(Entry e, List<OCIChar> selected, AnimSceneSnapshot snap, int longSide, bool honorPause,
+            Func<bool> stop, ShotResult res, MeasuredEntry? reuse)
+        {
+            List<OCIChar> chars;
+            List<Sphere> spheres;
+            var speeds = new List<float>();
+            bool keepPaused = reuse != null;
+            if (reuse != null && reuse.Key == e.Key && reuse.Chars.Count > 0)
+            {
+                chars = reuse.Chars;
+                spheres = reuse.Spheres;
+                foreach (var c in chars)
+                {
+                    c.animeSpeed = 0f;
+                    AnimPlaybackService.SetNormalizedTime(c, 0.5f);
+                }
+                yield return null;
+            }
+            else
+            {
+                try
+                {
+                    chars = ApplyForCapture(e, selected);
+                    foreach (var c in SceneCharacters()) AnimSceneSnapshot.SetVisible(c, chars.Contains(c));
+                    foreach (var c in chars)
+                    {
+                        AnimPlaybackService.SetForceLoop(new[] { c }, true);
+                        if (c.animeSpeed <= 0f) c.animeSpeed = 1f;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    chars = new List<OCIChar>();
+                    res.Error = ex.Message;
+                }
+                if (chars.Count == 0)
+                {
+                    res.Error ??= "could not be applied";
+                    yield break;
+                }
+                IEnumerator wait = Wait(AnimBrowserConfig.SmartCaptureSettle?.Value ?? 1f, honorPause, stop);
+                while (wait.MoveNext()) yield return wait.Current;
+                if (stop()) yield break;
+
+                // measure the bones over one cycle (paused at each sample time), then hold the middle
+                speeds = chars.Select(c => c.animeSpeed).ToList();
+                foreach (var c in chars) c.animeSpeed = 0f;
+                spheres = new List<Sphere>();
+                foreach (float t in AnimCapturePlanner.SampleTimes(8))
+                {
+                    foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, t);
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    try { foreach (var c in chars) spheres.AddRange(CharacterMeasure.Spheres(c)); }
+                    catch (Exception ex) { SandboxServices.Log.LogWarning("AnimBrowser SmartCapture: measure: " + ex.Message); }
+                }
+                foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, 0.5f);
+                if (reuse != null)
+                {
+                    reuse.Key = e.Key;
+                    reuse.Chars = chars;
+                    reuse.Spheres = spheres;
+                }
+            }
+            try
+            {
+                IEnumerator hold = Wait(0.3f, honorPause, stop);
+                while (hold.MoveNext()) yield return hold.Current;
+                if (stop()) yield break;
+                yield return new WaitForEndOfFrame();
+
+                FrameResult? frame = null;
+                try { frame = ComputeFrame(chars, spheres); }
+                catch (Exception ex) { res.Error = ex.Message; }
+                if (frame != null && (AnimBrowserConfig.SmartCaptureEyesToCamera?.Value ?? true))
+                {
+                    var camPos = new Vector3(frame.Position.X, frame.Position.Y, frame.Position.Z);
+                    foreach (var c in chars)
+                        try { EyeTarget.LookAt(c, camPos); }
+                        catch (Exception) { /* eyes are a nicety */ }
+                    IEnumerator eyes = Wait(0.35f, honorPause, stop);
+                    while (eyes.MoveNext()) yield return eyes.Current;
+                    if (stop()) yield break;
+                    yield return new WaitForEndOfFrame();
+                }
+                if (frame != null)
+                {
+                    try
+                    {
+                        res.Png = CameraShot.Render(Camera.main ?? throw new InvalidOperationException("no camera"), frame, SmartGeneration, longSide);
+                    }
+                    catch (Exception ex) { res.Error = ex.Message; }
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < chars.Count; i++)
+                {
+                    if (!keepPaused && i < speeds.Count) chars[i].animeSpeed = speeds[i];
+                    snap.RestoreEyesOf(chars[i]);
+                }
+            }
+        }
+
+        private IEnumerator Wait(float seconds, bool honorPause, Func<bool> stop)
         {
             float t = 0;
-            while ((t < seconds || SmartCapturePaused) && !_smartCancel)
+            while ((t < seconds || (honorPause && SmartCapturePaused)) && !stop())
             {
-                if (!SmartCapturePaused) t += Time.unscaledDeltaTime;
+                if (!(honorPause && SmartCapturePaused)) t += Time.unscaledDeltaTime;
                 yield return null;
             }
         }

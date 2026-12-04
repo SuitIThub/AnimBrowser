@@ -280,6 +280,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             {
                 new MenuItem(o.ShowTranslated ? "Show original names" : "Show translated names", "languages", () => C.SetShowTranslated(!o.ShowTranslated)),
                 new MenuItem(o.HoverPreview ? "Turn hover preview off" : "Turn hover preview on", "eye", () => { o.HoverPreview = !o.HoverPreview; C.SaveOptions(); }),
+                new MenuItem(C.Reloading ? "Reloading the catalog…" : "Reload catalog", "refresh-cw", () => C.ReloadCatalog(),
+                    !C.Loading && !C.Reloading && !CaptureBusy),
                 new MenuItem(C.Data.HideNonStudio ? "Show animations Studio does not list" : "Hide animations Studio does not list", "filter",
                     () => C.Edit(d => { d.HideNonStudio = !d.HideNonStudio; return true; })),
                 MenuItem.Sep(),

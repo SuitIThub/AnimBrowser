@@ -134,6 +134,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _manualRestore.Clear();
             foreach (var c in sel) _manualRestore.Add((c, Playback.Read(c, C.SpeedBeforePause(c))));
             MiddleView = Middle.Gallery;
+            C.EndCapturePreview();
             Manual.StartCapture(this, list,
                 onApplyItem: e =>
                 {

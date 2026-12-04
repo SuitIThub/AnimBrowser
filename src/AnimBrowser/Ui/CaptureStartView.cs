@@ -19,6 +19,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         private static readonly string[] ResLabels = System.Array.ConvertAll(AnimBrowserConfig.ThumbnailResolutions, v => v.ToString());
 
+        private string _previewSig = "", _cameraSig = "";
+
         public CaptureStartView(AnimBrowserWindow w) => _w = w;
 
         private AnimController C => _w.C;
@@ -38,6 +40,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             // the character selection can change while the view is open
             if (Time.realtimeSinceStartup - _planAt > 1f) Open(_scope);
             var plan = _plan!;
+            UpdatePreview();
             Rect inner = new Rect(r.x + Kit.S(12), r.y + Kit.S(10), r.width - Kit.S(24), r.height - Kit.S(20));
             float y = inner.y;
             Gfx.Text(new Rect(inner.x, y, inner.width, rowH), "Smart capture · " + _scope.Count + " tile(s)", Kit.Title, Kit.Text);
@@ -70,6 +73,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 }
             }
 
+            if (C.SmartCaptureAvailable)
+            {
+                Widgets.Section(new Rect(rx, ry, colW, Kit.S(18)), "PREVIEW");
+                ry += Kit.S(22);
+                ry = DrawPreview(rx, ry, colW, Mathf.Min(colW * 0.75f, inner.height * 0.36f));
+            }
             Widgets.Section(new Rect(rx, ry, colW, Kit.S(18)), "CAMERA");
             ry += Kit.S(24);
             ry = Slider(rx, ry, colW, AnimBrowserConfig.SmartCaptureSideAngle, "Side angle: {0}°", 0f, 90f, 1f);
@@ -101,11 +110,62 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             {
                 var chosen = new HashSet<CaptureClass>(_chosen);
                 _w.MiddleView = AnimBrowserWindow.Middle.Gallery;
+                _previewSig = "";
                 C.StartSmartCapture(_scope, chosen);
             }
-            if (Widgets.Button(cancel, "Close", "x", ButtonKind.Ghost)) _w.MiddleView = AnimBrowserWindow.Middle.Gallery;
+            if (Widgets.Button(cancel, "Close", "x", ButtonKind.Ghost))
+            {
+                _w.MiddleView = AnimBrowserWindow.Middle.Gallery;
+                _previewSig = "";
+                C.EndCapturePreview();
+            }
             Rect manual = new Rect(inner.xMax - Kit.S(190), start.y, Kit.S(190), rowH);
             if (Widgets.Button(manual, "Frame by hand instead", "crop", ButtonKind.Ghost, chars > 0)) _w.StartManualCapture(_scope);
+        }
+
+        /// <summary>Keeps the live preview in step: new tiles when the choice or the selection changes, a new render
+        /// when a camera setting changes. The controller ends it when this view is no longer drawn.</summary>
+        private void UpdatePreview()
+        {
+            if (!C.SmartCaptureAvailable || C.SmartCaptureActive || _w.CaptureBusy) return;
+            C.CapturePreviewHeartbeat();
+            string sig = string.Join(",", _chosen.Select(c => ((int)c).ToString()).OrderBy(x => x).ToArray()) + "|" + _scope.Count + "|" +
+                         string.Join(",", C.SelectedChars.Select(AnimController.CharKey).OrderBy(x => x, System.StringComparer.Ordinal).ToArray());
+            if (sig != _previewSig || (!C.CapturePreviewActive && C.SelectedChars.Count > 0))
+            {
+                _previewSig = sig;
+                C.BeginCapturePreview(_scope, _chosen);
+            }
+            string cam = (AnimBrowserConfig.SmartCaptureSideAngle?.Value ?? 0f) + "|" + (AnimBrowserConfig.SmartCapturePitch?.Value ?? 0f) + "|" +
+                         (AnimBrowserConfig.SmartCaptureMargin?.Value ?? 0f) + "|" + (AnimBrowserConfig.SmartCaptureEyesToCamera?.Value ?? true);
+            if (cam != _cameraSig)
+            {
+                if (_cameraSig.Length > 0) C.CapturePreviewDirty();
+                _cameraSig = cam;
+            }
+        }
+
+        private float DrawPreview(float x, float y, float w, float h)
+        {
+            var box = new Rect(x, y, w, h);
+            if (Event.current.type == EventType.Repaint)
+            {
+                Gfx.Rect(box, new Color(0f, 0f, 0f, 0.35f), Kit.T.RadiusPanel);
+                var tex = C.CapturePreviewImage;
+                if (tex != null && C.CapturePreviewActive)
+                    GUI.DrawTexture(new Rect(box.x + Kit.S(4), box.y + Kit.S(4), box.width - Kit.S(8), box.height - Kit.S(8)), tex, ScaleMode.ScaleToFit);
+            }
+            if (C.CapturePreviewBusy)
+                Widgets.Label(new Rect(box.x + Kit.S(8), box.y + Kit.S(6), box.width - Kit.S(16), Kit.S(18)), "Rendering preview…", dim: true, small: true);
+            y += h + Kit.S(4);
+            float bw = Kit.S(28);
+            Rect prev = new Rect(x, y, bw, Kit.T.RowH), next = new Rect(x + w - bw, y, bw, Kit.T.RowH);
+            bool on = C.CapturePreviewActive;
+            if (Widgets.IconButton(prev, "chevron-left", "Previous tile") && on) C.CapturePreviewStep(-1);
+            if (Widgets.IconButton(next, "chevron-right", "Next tile") && on) C.CapturePreviewStep(1);
+            Rect cap = new Rect(prev.xMax + Kit.S(6), y, w - 2 * bw - Kit.S(12), Kit.T.RowH);
+            Widgets.Label(cap, Kit.Fit(C.CapturePreviewCaption, Kit.Small, cap.width), small: true);
+            return y + Kit.T.RowH + Kit.S(10);
         }
 
         private float ClassRow(float x, float y, float w, CaptureClass c, string label, CapturePlan plan)

@@ -187,6 +187,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
             float now = Time.realtimeSinceStartup;
             if (!_loadStarted && StudioCatalogReader.IsReady) StartLoad();
+            CapturePreviewTick(now);
             var done = _loaded;
             if (done != null)
             {
@@ -275,6 +276,23 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             public string? Broken;
         }
 
+        /// <summary>True while "Reload catalog" runs (the old library stays shown until the new one is ready).</summary>
+        public bool Reloading { get; private set; }
+
+        /// <summary>Reads Studio's animation list again and rebuilds the library (your changes are saved first and kept).</summary>
+        public void ReloadCatalog()
+        {
+            if (Loading || Reloading || SmartCaptureActive) return;
+            if (!StudioCatalogReader.IsReady) { Message("Studio's animation list is not ready."); return; }
+            SaveLibraryNow();
+            Reloading = true;
+            _reloadOldCount = Snapshot?.Anims.Count ?? 0;
+            Message("Reloading the catalog…");
+            StartLoad();
+        }
+
+        private int _reloadOldCount;
+
         private void StartLoad()
         {
             _loadStarted = true;
@@ -287,6 +305,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             {
                 LoadingText = "Studio's animation list could not be read (see the log).";
                 SandboxServices.Log.LogError("AnimBrowser: reading the catalog failed: " + ex);
+                if (Reloading) Message(LoadingText, true);
+                Reloading = false;
                 return;
             }
             LoadingText = "Sorting " + snap.Anims.Count.ToString("N0") + " animations…";
@@ -343,10 +363,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         private void FinishLoad(LoadResult r)
         {
+            bool reload = Reloading;
+            Reloading = false;
             if (r.Error != null)
             {
                 LoadingText = "Sorting the animations failed (see the log).";
                 SandboxServices.Log.LogError("AnimBrowser: " + r.Error);
+                if (reload) Message(LoadingText, true);
                 return;
             }
             Snapshot = r.Snapshot;
@@ -361,6 +384,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 SaveLibraryNow();
                 if (r.Broken != null) Message(r.Broken, true);
                 else if (r.FromLegacy) Message("Your v1 groupings were taken over (details in the Selection tab).");
+            }
+            if (reload)
+            {
+                ThumbPaths.Rescan();
+                W.Gallery.ForgetThumbs();
+                Rebuild();
+                int diff = Snapshot.Anims.Count - _reloadOldCount;
+                Message("Catalog reloaded: " + Snapshot.Anims.Count.ToString("N0") + " animations" +
+                        (diff == 0 ? " (unchanged)." : " (" + (diff > 0 ? "+" : "") + diff + ")."));
+                return;
             }
             Rebuild(keepView: false);
             if (Library != null && Library.Find(Options.SelectedNode) is { } n) SelectNode(n);

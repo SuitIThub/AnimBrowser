@@ -13,6 +13,14 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         private void RegisterDevCommands()
         {
+            DevJob.Handlers["ab-reload"] = _ =>
+            {
+                C.ReloadCatalog();
+                return C.Reloading ? "reload started" : "reload not started";
+            };
+            DevJob.Handlers["ab-preview"] = _ =>
+                (C.CapturePreviewActive ? "active" : "inactive") + (C.CapturePreviewBusy ? " busy" : "") + " | " + C.CapturePreviewCaption +
+                " | image " + (C.CapturePreviewImage != null ? C.CapturePreviewImage.width + "x" + C.CapturePreviewImage.height : "none");
             DevJob.Handlers["ab-status"] = _ =>
             {
                 C.RefreshCharacters();
