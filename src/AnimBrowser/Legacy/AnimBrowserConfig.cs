@@ -14,6 +14,7 @@ namespace HS2SandboxPlugin
         public const float MinPlaybackSpeed = 0.01f;
 
         public static ConfigEntry<bool>? AutoTranslate;
+        public static ConfigEntry<bool>? CheckForUpdates;
         public static ConfigEntry<KeyboardShortcut>? HotkeyToggleUndockedControls;
         public static ConfigEntry<int>? HistoryMaxEntries;
         public static ConfigEntry<KeyboardShortcut>? HotkeyUndo, HotkeyRedo, HotkeyToggleStash;
@@ -35,6 +36,12 @@ namespace HS2SandboxPlugin
                 "Auto translate names",
                 true,
                 "Translate animation and category names through XUnity Auto Translator when installed.");
+
+            CheckForUpdates = cfg.Bind(
+                "Anim Browser",
+                "Check for updates",
+                true,
+                "Once per start, ask GitHub whether a newer Anim Browser release exists (shows a chip in the window header).");
 
             HistoryMaxEntries = cfg.Bind(
                 "Anim Browser",

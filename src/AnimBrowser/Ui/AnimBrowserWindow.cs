@@ -484,7 +484,11 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         /// <summary>Close/open from inside the window (keeps the toolbar button in sync).</summary>
         internal void SetVisibleFromUi(bool visible) => AnimBrowserApi.SetVisible(visible);
 
-        internal void ToggleHelp() => MiddleView = MiddleView == Middle.Help ? Middle.Gallery : Middle.Help;
+        internal void ToggleHelp()
+        {
+            if (MiddleView == Middle.Help) CloseHelp();
+            else OpenHelp();
+        }
 
         /// <summary>Minimize (the floating logo comes with a later part; until then: hide).</summary>
         internal void Minimize()
