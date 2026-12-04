@@ -199,7 +199,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                         try
                         {
                             png = CameraShot.Render(Camera.main ?? throw new InvalidOperationException("no camera"), frame, gen,
-                                AnimBrowserConfig.SmartCaptureLongSide?.Value ?? 384);
+                                AnimBrowserConfig.ThumbnailLongSide);
                         }
                         catch (Exception ex) { err = ex.Message; }
                     }

@@ -161,7 +161,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     /// <summary>The shared on-screen capture session (frame a square, Capture/Skip; Core), for Anim Browser tiles.</summary>
     internal sealed class ManualCapture : ThumbnailCaptureSession<Entry>
     {
-        public const int OutputSize = 384;
+        public static int OutputSize => AnimBrowserConfig.ThumbnailLongSide;
 
         protected override string GetDisplayName(Entry e) => AnimBrowserApi.Window?.C.NameOf(e) ?? e.Key;
         protected override float ScalePx(float value) => Kit.S(value);

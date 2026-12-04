@@ -24,6 +24,14 @@ namespace HS2SandboxPlugin
         public static ConfigEntry<bool>? SmartCaptureEyesToCamera;
         public static ConfigEntry<int>? SmartCaptureGeneration, SmartCaptureLongSide;
 
+        /// <summary>Choices for the Smart Capture image size (long side, px), as in the Pose Browser.</summary>
+        public static readonly int[] ThumbnailResolutions = { 256, 384, 512, 768, 1024 };
+        public const int DefaultThumbnailResolution = 512;
+
+        /// <summary>Long side of Smart Capture thumbnails; the default for values off the list.</summary>
+        public static int ThumbnailLongSide =>
+            SmartCaptureLongSide is { } e && System.Array.IndexOf(ThumbnailResolutions, e.Value) >= 0 ? e.Value : DefaultThumbnailResolution;
+
         private const string KeyboardSection = "Anim Browser · Keyboard shortcuts";
 
         public static void Register(ConfigFile cfg)
@@ -59,8 +67,9 @@ namespace HS2SandboxPlugin
             SmartCaptureMargin = cfg.Bind(sc, "Margin", 0.05f,
                 new ConfigDescription("Empty border around the figures, as a share of the picture.", new AcceptableValueRange<float>(0f, 0.2f)));
             SmartCaptureEyesToCamera = cfg.Bind(sc, "Eyes to camera", true, "Characters look into the capture camera (their eye setting is put back after).");
-            SmartCaptureLongSide = cfg.Bind(sc, "Image size", 384,
-                new ConfigDescription("Long side of the saved thumbnail in pixels.", new AcceptableValueRange<int>(128, 1024)));
+            SmartCaptureLongSide = cfg.Bind(sc, "Thumbnail resolution (px)", DefaultThumbnailResolution,
+                new ConfigDescription("Long side of the thumbnails Smart Capture saves. Larger images stay sharp on big screens and high UI scales but take more space. " +
+                    "Existing thumbnails keep their size until they are captured again.", new AcceptableValueList<int>(ThumbnailResolutions)));
             SmartCaptureGeneration = cfg.Bind(sc, "Mark generation", 1,
                 new ConfigDescription("Images marked with this generation count as auto-captured. Raise it to make every earlier auto-capture count as old.", new AcceptableValueRange<int>(1, 1000)));
 

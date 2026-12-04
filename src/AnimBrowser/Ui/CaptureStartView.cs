@@ -17,6 +17,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private float _planAt;
         private readonly HashSet<CaptureClass> _chosen = new HashSet<CaptureClass> { CaptureClass.NoImage, CaptureClass.OldImage };
 
+        private static readonly string[] ResLabels = System.Array.ConvertAll(AnimBrowserConfig.ThumbnailResolutions, v => v.ToString());
+
         public CaptureStartView(AnimBrowserWindow w) => _w = w;
 
         private AnimController C => _w.C;
@@ -74,6 +76,15 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             ry = Slider(rx, ry, colW, AnimBrowserConfig.SmartCapturePitch, "From above: {0}°", 0f, 45f, 1f);
             ry = Slider(rx, ry, colW, AnimBrowserConfig.SmartCaptureMargin, "Margin: {0} %", 0f, 0.2f, 100f);
             ry = Slider(rx, ry, colW, AnimBrowserConfig.SmartCaptureSettle, "Settle time: {0} s", 0.2f, 5f, 1f, "0.0");
+            if (AnimBrowserConfig.SmartCaptureLongSide is { } res)
+            {
+                Widgets.Label(new Rect(rx, ry, colW, Kit.S(18)), "Thumbnail resolution (long side, px)", small: true);
+                ry += Kit.S(18);
+                int cur = System.Array.IndexOf(AnimBrowserConfig.ThumbnailResolutions, AnimBrowserConfig.ThumbnailLongSide);
+                int sel = Widgets.Tabs(new Rect(rx, ry, colW, Kit.T.RowH), ResLabels, cur);
+                if (sel != cur && sel >= 0) res.Value = AnimBrowserConfig.ThumbnailResolutions[sel];
+                ry += Kit.T.RowH + Kit.S(8);
+            }
             if (AnimBrowserConfig.SmartCaptureEyesToCamera is { } eyes)
             {
                 bool v = Widgets.Toggle(new Rect(rx, ry, colW, Kit.S(20)), "Eyes to the camera", eyes.Value);

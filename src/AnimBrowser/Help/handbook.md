@@ -115,7 +115,7 @@ The star on a history entry copies that state into the **stash** — a list of s
 # capture | Smart Capture
 Smart Capture takes the tile pictures by itself (HS2 and AI). Select the character(s) in Studio first, then **Smart capture…** in the main menu, or right-click tiles.
 
-The start view shows what will be captured — tiles **without a picture**, with an **older picture**, or **already auto-captured** — and what is skipped and why (for example: no fitting character for a role). The camera settings (side angle, from above, margin, settle time, eyes to the camera) are kept.
+The start view shows what will be captured — tiles **without a picture**, with an **older picture**, or **already auto-captured** — and what is skipped and why (for example: no fitting character for a role). The camera settings (side angle, from above, margin, settle time, eyes to the camera) and the **thumbnail resolution** (long side 256–1024 px, default 512; larger stays sharp on big screens) are kept.
 
 ## What happens
 For every tile the browser applies the animation (cards: every role on a fitting character, the loop phase), hides everyone else, waits until hair and clothes settle, measures the bones over one full cycle so nothing leaves the frame and takes the picture in the middle of it. A small box shows the progress, with pause and cancel. Afterwards the scene is put back as it was.
