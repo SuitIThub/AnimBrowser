@@ -22,7 +22,7 @@ Drag any edge or corner to resize the window; drag the thin bars between the col
 - **Ctrl + click** or the check box: add it to the selection or take it out, without applying it.
 - **Shift + click**: select everything between the last clicked tile and this one.
 - **Right-click**: the tile menu (apply a phase, favourite, show in the tree, capture).
-- **Hover**: a moving stick-figure preview of the animation.
+- **Hover**: the animation plays — as recorded by Smart Capture, or as a moving stick figure when the tile has no recording yet.
 
 # library | Library & tree
 The tree has two views.
@@ -127,6 +127,15 @@ For every tile the browser applies the animation (cards: every role on a fitting
 
 Pictures go to **UserData/com.hs2.sandbox/anim_thumbs**. Pictures of the old Anim Browser are never overwritten; they are still shown until a new one exists.
 
+## Hover animation
+With **Also record the hover animation** (on by default) Smart Capture also records one cycle of every tile right after its picture, in real time so hair and clothes swing naturally. Hovering the tile — or the big picture in the Selection tab — then plays it like a flip book.
+- A character that stays in place is filmed with a fixed camera that frames the whole movement. One that walks away is followed smoothly; how far it has to move for that is **Follow walking** in **Settings…**.
+- Cards with in / loop / out are recorded phase by phase and played one after the other.
+- Cycles longer than **Longest cycle** (default 8 s) are recorded faster so they fit.
+- Each recording is one picture sheet next to the tile picture (16 frames of 256 px by default, about 150–400 KB). Frames and size are in **Settings…**.
+- It adds a few seconds per tile. **Play animation** in the start dialog records and plays it for the tile in the preview.
+- Tiles without a recording show the stick figure. Capturing by hand records no animation.
+
 ## By hand
 **Capture … by hand** frames a square on the screen yourself, tile by tile (Capture / Skip, a time slider). On KKS this is the way to take pictures.
 
@@ -144,10 +153,10 @@ All hotkeys are set in the **Configuration Manager** (F1) under *Anim Browser ·
 # settings | Settings
 **Settings…** in the main menu (⋯) holds everything you can set inside the browser:
 - **Look** — style (Graphite, Glass, Paper), accent colour and UI scale.
-- **Library** — translated or original names, the moving hover preview, hiding animations Studio does not list, and **Reload catalog**.
+- **Library** — translated or original names, playing the animation on hover, hiding animations Studio does not list, and **Reload catalog**.
 - **Applying animations** — how many steps the history keeps per character.
 - **Plugins** — translation with XUnity; the Plugins tab has the rest.
-- **Smart Capture** — side angle, view from above, margin, settle time, eyes to the camera, thumbnail resolution, and resetting the auto-capture marks.
+- **Smart Capture** — side angle, view from above, margin, settle time, eyes to the camera, thumbnail resolution, the hover animation (on/off, frames, size, longest cycle, follow walking), and resetting the auto-capture marks.
 - **Updates** — the update check at start.
 
 Hotkeys are set in the Configuration Manager (see Minimize & hotkeys).
@@ -164,7 +173,7 @@ Everything the browser keeps lives in **BepInEx/config/com.hs2.sandbox**, the pi
 - **anim_tags.tsv**, **anim_tag_categories.tsv**, **anim_favorites.tsv** — tags, tag categories, favourites.
 - **anim_recent.txt** — the recent list. **anim_name_translations.tsv** — the translation cache.
 - **anim_browser_next_options.json** — window layout and view settings.
-- **anim_thumbs** — the new pictures; **anim_thumbnails** — the pictures of the old Anim Browser (read only).
+- **anim_thumbs** — the new pictures (with **.sheet.jpg** / **.sheet.json**: the hover animations); **anim_thumbnails** — the pictures of the old Anim Browser (read only).
 
 ## Coming from the old Anim Browser
 On the first start the old **anim_browser_groups.json** is read: your groups become cards, merges become unions, renames stay. The old file is not changed, so you can go back to the old version at any time.

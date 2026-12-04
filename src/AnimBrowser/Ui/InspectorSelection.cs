@@ -90,11 +90,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             float picH = Mathf.Min(w, Kit.S(220));
             Rect pic = new Rect(0, y, w, picH);
             bool overPic = Kit.Hover(pic);
-            if (overPic) _w.Preview.Hover(e);
+            Texture? sheet = overPic && C.Options.HoverPreview ? _w.Sheets.Frame(e) : null;
+            if (overPic && sheet == null) _w.Preview.Hover(e);
             if (Event.current.type == EventType.Repaint)
             {
                 Gfx.Rect(pic, Kit.Placeholder, t.RadiusCard);
-                Texture? live = overPic && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null;
+                Texture? live = sheet ?? (overPic && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null);
                 string? path = ThumbPaths.Find(e);
                 var tex = live ?? (path != null ? _w.Thumbs.Get(path) : null);
                 if (path != null && tex == null) _w.Thumbs.Request(new List<string> { path });
@@ -106,7 +107,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 }
                 else Icons.Draw(Kit.Sq(pic, Kit.S(36)), "person-standing", Kit.TextDim * new Color(1, 1, 1, 0.5f));
             }
-            if (overPic) Tooltip.Set(pic, C.Options.HoverPreview ? "Stick-figure preview while the mouse is here" : "Hover preview is off (⋯ → Settings…)");
+            if (overPic) Tooltip.Set(pic, !C.Options.HoverPreview ? "Hover preview is off (⋯ → Settings…)"
+                : sheet != null ? "Recorded animation while the mouse is here" : "Stick-figure preview while the mouse is here (Smart capture records the real animation)");
             y += picH + Kit.S(8);
 
             // name + rename

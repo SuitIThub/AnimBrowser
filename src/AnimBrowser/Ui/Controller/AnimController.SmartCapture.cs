@@ -59,7 +59,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         }
 
         /// <summary>Puts one tile on the characters; returns the characters it uses (empty = it could not).</summary>
-        internal List<OCIChar> ApplyForCapture(Entry e, List<OCIChar> selected)
+        internal List<OCIChar> ApplyForCapture(Entry e, List<OCIChar> selected, Phase? phase = null)
         {
             if (e.Card == null)
             {
@@ -67,7 +67,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Playback.Apply(e.Single!.Value, c);
                 return new List<OCIChar> { c };
             }
-            var plan = AssignFor(e.Card, null, selected, 0);
+            var plan = AssignFor(e.Card, phase, selected, 0);
             foreach (var (c, anim) in plan) Playback.Apply(anim, c);
             return plan.Select(p => p.Char).Distinct().ToList();
         }
@@ -136,11 +136,17 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     string name = NameOf(e);
                     SmartProgressText = (done + 1) + " / " + jobs.Count + " · " + name;
                     SmartProgress01 = done / (float)jobs.Count;
-                    var res = new ShotResult();
+                    var res = new ShotResult { WantSheet = AnimBrowserConfig.SheetEnabled?.Value ?? true };
                     IEnumerator shoot = ShootEntry(e, selected, snap, AnimBrowserConfig.ThumbnailLongSide, true, () => _smartCancel, res, null);
                     while (shoot.MoveNext()) yield return shoot.Current;
                     if (_smartCancel) break;
-                    if (res.Png != null) Commit(e, res.Png, summary);
+                    if (res.Png != null)
+                    {
+                        Commit(e, res.Png, summary);
+                        CommitSheet(e, res.SheetJpg, res.Sheet);
+                        if (res.WantSheet && res.SheetJpg == null)
+                            SandboxServices.Log.LogWarning("AnimBrowser SmartCapture: " + name + ": no hover animation: " + (res.SheetError ?? "?"));
+                    }
                     else Fail(summary, name, res.Error ?? "no picture");
                     done++;
                 }
@@ -165,6 +171,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
             public byte[]? Png;
             public string? Error;
+
+            /// <summary>Also record the hover animation after the picture (spec 2026-12-04).</summary>
+            public bool WantSheet;
+            public byte[]? SheetJpg;
+            public SheetMeta? Sheet;
+            public string? SheetError;
         }
 
         /// <summary>What the preview measured for its current tile, so a camera change only re-renders.</summary>
@@ -173,6 +185,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             public string Key = "";
             public List<OCIChar> Chars = new List<OCIChar>();
             public List<Sphere> Spheres = new List<Sphere>();
+            public List<List<Sphere>> Samples = new List<List<Sphere>>();
         }
 
         /// <summary>One tile: apply it, hide everyone else, settle, measure the bones over one cycle, hold the middle, take
@@ -183,12 +196,14 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
             List<OCIChar> chars;
             List<Sphere> spheres;
+            List<List<Sphere>> samples;
             var speeds = new List<float>();
             bool keepPaused = reuse != null;
             if (reuse != null && reuse.Key == e.Key && reuse.Chars.Count > 0)
             {
                 chars = reuse.Chars;
                 spheres = reuse.Spheres;
+                samples = reuse.Samples;
                 foreach (var c in chars)
                 {
                     c.animeSpeed = 0f;
@@ -226,13 +241,17 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 speeds = chars.Select(c => c.animeSpeed).ToList();
                 foreach (var c in chars) c.animeSpeed = 0f;
                 spheres = new List<Sphere>();
-                foreach (float t in AnimCapturePlanner.SampleTimes(8))
+                samples = new List<List<Sphere>>();
+                foreach (float t in AnimCapturePlanner.SampleTimes(SheetSamples))
                 {
                     foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, t);
                     yield return null;
                     yield return new WaitForEndOfFrame();
-                    try { foreach (var c in chars) spheres.AddRange(CharacterMeasure.Spheres(c)); }
+                    var one = new List<Sphere>();
+                    try { foreach (var c in chars) one.AddRange(CharacterMeasure.Spheres(c)); }
                     catch (Exception ex) { SandboxServices.Log.LogWarning("AnimBrowser SmartCapture: measure: " + ex.Message); }
+                    samples.Add(one);
+                    spheres.AddRange(one);
                 }
                 foreach (var c in chars) AnimPlaybackService.SetNormalizedTime(c, 0.5f);
                 if (reuse != null)
@@ -240,6 +259,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     reuse.Key = e.Key;
                     reuse.Chars = chars;
                     reuse.Spheres = spheres;
+                    reuse.Samples = samples;
                 }
             }
             try
@@ -270,6 +290,11 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                         res.Png = CameraShot.Render(Camera.main ?? throw new InvalidOperationException("no camera"), frame, SmartGeneration, longSide);
                     }
                     catch (Exception ex) { res.Error = ex.Message; }
+                }
+                if (frame != null && res.Png != null && res.WantSheet)
+                {
+                    IEnumerator rec = RecordSheet(e, selected, chars, frame, samples, honorPause, stop, res);
+                    while (rec.MoveNext()) yield return rec.Current;
                 }
             }
             finally

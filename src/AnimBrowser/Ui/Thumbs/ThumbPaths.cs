@@ -35,6 +35,10 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         /// <summary>Path a new capture of this entry is written to.</summary>
         public static string NewPathFor(Entry e) => Path.Combine(NewDir, Safe(e.Key) + ".png");
 
+        /// <summary>The hover animation of a tile: sprite sheet + its metadata (spec 2026-12-04).</summary>
+        public static string SheetPathFor(Entry e) => Path.Combine(NewDir, Safe(e.Key) + ".sheet.jpg");
+        public static string SheetMetaPathFor(Entry e) => Path.Combine(NewDir, Safe(e.Key) + ".sheet.json");
+
         public static void Rescan()
         {
             _new = Scan(NewDir);

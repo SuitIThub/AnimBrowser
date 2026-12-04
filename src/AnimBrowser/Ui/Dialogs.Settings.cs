@@ -59,7 +59,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     tooltip: "Off: the original (often Japanese) names. Your own renames always win.");
                 if (tr != o.ShowTranslated) C.SetShowTranslated(tr);
                 y += Kit.S(24);
-                bool hv = Widgets.Toggle(new Rect(0, y, w, Kit.S(20)), "Moving stick-figure preview when hovering a tile", o.HoverPreview);
+                bool hv = Widgets.Toggle(new Rect(0, y, w, Kit.S(20)), "Play the animation when hovering a tile", o.HoverPreview);
                 if (hv != o.HoverPreview) { o.HoverPreview = hv; C.SaveOptions(); }
                 y += Kit.S(24);
                 bool hide = C.Data.HideNonStudio;
@@ -155,6 +155,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Widgets.Label(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), Kit.S(18)), "Long side in px · larger is sharper, files get bigger · applies to new captures", dim: true, small: true);
                 y += Kit.S(22);
             }
+            y = DrawHoverAnimationSettings(w, y, rowH, lw);
             if (AnimBrowserConfig.SmartCaptureGeneration is { } gen &&
                 Widgets.Button(new Rect(0, y, Kit.S(220), rowH), "Reset auto-capture marks", "refresh-cw", ButtonKind.Ghost,
                     tooltip: "Every tile counts as not auto-captured again (no file is changed)"))
@@ -164,6 +165,45 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     ShowSettings();
                 });
             return y + rowH + Kit.S(8);
+        }
+#endif
+
+#if HS2 || AI
+        private static readonly string[] SheetFrameLabels = Array.ConvertAll(AnimBrowserConfig.SheetFrameChoices, v => v.ToString());
+        private static readonly string[] SheetSizeLabels = Array.ConvertAll(AnimBrowserConfig.SheetSizeChoices, v => v.ToString());
+
+        /// <summary>Hover animation (spec 2026-12-04), inside the Smart capture section.</summary>
+        private static float DrawHoverAnimationSettings(float w, float y, float rowH, float lw)
+        {
+            if (AnimBrowserConfig.SheetEnabled is not { } on) return y;
+            bool v = Widgets.Toggle(new Rect(0, y, w, Kit.S(20)), "Also record the hover animation", on.Value,
+                tooltip: "One cycle per tile in real time; hovering the tile plays it");
+            if (v != on.Value) on.Value = v;
+            y += Kit.S(24);
+            if (!on.Value) return y;
+            if (AnimBrowserConfig.SheetFrames is { } fr)
+            {
+                Widgets.Label(new Rect(0, y, lw, rowH), "Frames per cycle", small: true);
+                int cur = Array.IndexOf(AnimBrowserConfig.SheetFrameChoices, AnimBrowserConfig.SheetFrameCount);
+                int sel = Widgets.Tabs(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), rowH), SheetFrameLabels, cur);
+                if (sel != cur && sel >= 0) fr.Value = AnimBrowserConfig.SheetFrameChoices[sel];
+                y += rowH + Kit.S(4);
+            }
+            if (AnimBrowserConfig.SheetSize is { } sz)
+            {
+                Widgets.Label(new Rect(0, y, lw, rowH), "Animation size (px)", small: true);
+                int cur = Array.IndexOf(AnimBrowserConfig.SheetSizeChoices, AnimBrowserConfig.SheetLongSide);
+                int sel = Widgets.Tabs(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), rowH), SheetSizeLabels, cur);
+                if (sel != cur && sel >= 0) sz.Value = AnimBrowserConfig.SheetSizeChoices[sel];
+                y += rowH + Kit.S(2);
+                int kb = Mathf.RoundToInt(AnimBrowserConfig.SheetFrameCount * AnimBrowserConfig.SheetLongSide * AnimBrowserConfig.SheetLongSide * 0.5625f * 0.12f / 1024f);
+                Widgets.Label(new Rect(lw + Kit.S(4), y, w - lw - Kit.S(4), Kit.S(18)), "≈ " + kb + " KB per animation · applies to new captures", dim: true, small: true);
+                y += Kit.S(22);
+            }
+            y = SettingSlider(w, y, rowH, lw, AnimBrowserConfig.SheetMaxSeconds, "Longest cycle: {0} s", 2f, 20f, 1f, 1f);
+            y = SettingSlider(w, y, rowH, lw, AnimBrowserConfig.SheetFollowThreshold, "Follow walking: {0} %", 0.1f, 2f, 0.05f, 100f);
+            Widgets.Label(new Rect(lw + Kit.S(4), y - Kit.S(2), w - lw - Kit.S(4), Kit.S(18)), "of body height · beyond, the camera follows", dim: true, small: true);
+            return y + Kit.S(20);
         }
 #endif
 

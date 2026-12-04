@@ -115,10 +115,19 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (v != eyes.Value) { eyes.Value = v; C.CapturePreviewDirty(0f); }
                 y += Kit.S(28);
             }
+            if (AnimBrowserConfig.SheetEnabled is { } sheetOn)
+            {
+                bool v = Widgets.Toggle(new Rect(left.x, y, left.width, Kit.S(20)), "Also record the hover animation", sheetOn.Value,
+                    tooltip: "One cycle per tile in real time; hovering the tile then plays it. Frames and size: ⋯ → Settings…");
+                if (v != sheetOn.Value) sheetOn.Value = v;
+                y += Kit.S(28);
+            }
 
             var chosen = ScChosen();
             int n = plan.Count(chosen);
             float per = Mathf.Clamp(AnimBrowserConfig.SmartCaptureSettle?.Value ?? 1f, 0.2f, 30f) + 1.2f;
+            // the hover animation: calm down, then one cycle (most cycles are short; long ones are capped)
+            if (AnimBrowserConfig.SheetEnabled?.Value ?? true) per += 0.6f + Mathf.Min(4f, AnimBrowserConfig.SheetMaxSeconds?.Value ?? 8f) + 0.5f;
             float min = n * per / 60f;
             Widgets.Label(new Rect(left.x, left.yMax - Kit.S(18), left.width, Kit.S(18)),
                 n == 0 ? "Nothing selected." : $"{n:N0} pictures · ≈ {(min < 1f ? "<1" : Mathf.CeilToInt(min).ToString())} min · Esc cancels", dim: true, small: true);
@@ -127,7 +136,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             float navH = rowH;
             Rect box = new Rect(right.x, right.y, right.width, right.height - navH - Kit.S(26));
             Gfx.Rect(box, Kit.FieldBg, Kit.S(6));
-            var tex = C.CapturePreviewImage;
+            Texture? tex = C.CapturePreviewAnimate && _w.PreviewSheets.Loaded ? _w.PreviewSheets.Current() : C.CapturePreviewImage;
             if (tex != null && tex.width > 2 && tex.height > 2 && C.CapturePreviewActive)
             {
                 float s = Mathf.Min(box.width / tex.width, box.height / tex.height);
@@ -135,13 +144,21 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 Gfx.Texture(new Rect(box.x + (box.width - iw) / 2f, box.y + (box.height - ih) / 2f, iw, ih), tex, Kit.S(4), Color.white);
             }
             if (C.CapturePreviewBusy)
-                Widgets.Label(new Rect(box.x + Kit.S(8), box.y + Kit.S(6), box.width, Kit.S(18)), "Rendering preview…", dim: true, small: true);
+                Widgets.Label(new Rect(box.x + Kit.S(8), box.y + Kit.S(6), box.width, Kit.S(18)),
+                    C.CapturePreviewAnimate ? "Recording the animation…" : "Rendering preview…", dim: true, small: true);
             Widgets.Label(new Rect(right.x, box.yMax + Kit.S(4), right.width, Kit.S(18)), Kit.Fit(C.CapturePreviewCaption, Kit.Small, right.width), small: true);
             float bw = Kit.S(44);
             Rect prev = new Rect(right.x + right.width / 2f - bw - Kit.S(4), right.yMax - navH, bw, navH);
             Rect next = new Rect(right.x + right.width / 2f + Kit.S(4), right.yMax - navH, bw, navH);
             if (Widgets.Button(prev, "", "chevron-left", tooltip: "Previous shot")) C.CapturePreviewStep(-1);
             if (Widgets.Button(next, "", "chevron-right", tooltip: "Next shot")) C.CapturePreviewStep(1);
+#if HS2 || AI
+            Rect play = new Rect(right.xMax - Kit.S(150), right.yMax - navH, Kit.S(150), navH);
+            bool anim = C.CapturePreviewAnimate;
+            if (Widgets.Button(play, anim ? "Show the picture" : "Play animation", anim ? "pause" : "play", ButtonKind.Ghost,
+                    tooltip: anim ? "Back to the still picture" : "Records the hover animation of this tile and plays it (takes a few seconds)"))
+                C.CapturePreviewAnimate = !anim;
+#endif
 
             // ---- buttons
             float bw2 = Kit.S(96);

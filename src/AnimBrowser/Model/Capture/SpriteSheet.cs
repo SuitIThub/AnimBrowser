@@ -144,5 +144,25 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
             for (int i = 0; i < n; i++) o[i] = new V3(o[i].X - ax, 0f, o[i].Z - az);
             return o;
         }
+
+        /// <summary>The offset at normalized time <paramref name="t"/>, linear between the samples taken at
+        /// <paramref name="times"/> (ascending in [0,1)); the cycle wraps from the last sample back to the first.</summary>
+        public static V3 OffsetAt(float[] times, V3[] offsets, float t)
+        {
+            int n = Math.Min(times.Length, offsets.Length);
+            if (n == 0) return V3.Zero;
+            if (n == 1) return offsets[0];
+            t -= (float)Math.Floor(t);
+            for (int i = 0; i < n; i++)
+            {
+                float a = times[i], b = i + 1 < n ? times[i + 1] : times[0] + 1f;
+                float tt = t < a && i == 0 ? t + 1f : t;
+                if (i == 0 && t < a) { a = times[n - 1]; b = times[0] + 1f; return Lerp(offsets[n - 1], offsets[0], (tt - a) / (b - a)); }
+                if (tt >= a && tt < b) return Lerp(offsets[i], offsets[(i + 1) % n], (tt - a) / (b - a));
+            }
+            return offsets[n - 1];
+        }
+
+        private static V3 Lerp(V3 a, V3 b, float f) => a + (b - a) * f;
     }
 }

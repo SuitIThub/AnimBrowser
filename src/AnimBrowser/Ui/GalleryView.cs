@@ -36,6 +36,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         {
             _thumbOf.Clear();
             AspectOf.Clear();
+            _w.Sheets.ForgetAll();
             Invalidate();
         }
 
@@ -212,13 +213,15 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             bool hover = Kit.Hover(r) && !Menus.BlocksPointer();
             var t = Kit.T;
             string name = C.NameOf(e);
-            if (hover) _w.Preview.Hover(e);
+            // hover: the recorded animation if the tile has one, else the stick figure
+            Texture? sheet = hover && C.Options.HoverPreview ? _w.Sheets.Frame(e) : null;
+            if (hover && sheet == null) _w.Preview.Hover(e);
             var phaseChips = PhaseChips(r, e);
             if (Event.current.type == EventType.Repaint)
             {
                 Rect img = t.CaptionOverlay ? r : new Rect(r.x, r.y, r.width, Mathf.Max(0, r.height - Kit.S(20)));
                 Gfx.Rect(r, hover ? Kit.CardHover : Kit.CardBg, t.RadiusCard);
-                Texture? live = hover && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null;
+                Texture? live = sheet ?? (hover && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null);
                 string? path = ThumbOf(e);
                 var tex = path != null ? _w.Thumbs.Get(path) : null;
                 if (live != null) Gfx.Texture(Fit(img, live.width, live.height), live, t.RadiusCard, Color.white);

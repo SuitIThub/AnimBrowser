@@ -14,6 +14,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         internal AnimController C = null!;
         internal ThumbnailCache Thumbs = new ThumbnailCache();
+        internal readonly SheetPlayer Sheets = new SheetPlayer();
+        /// <summary>The hover animation recorded by the Smart capture preview.</summary>
+        internal readonly SheetPlayer PreviewSheets = new SheetPlayer();
         private TreeColumn _tree = null!;
         private GalleryView _gallery = null!;
         private Inspector _inspector = null!;
@@ -141,6 +144,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         private void OnDestroy()
         {
+            Sheets.Release();
+            PreviewSheets.Release();
             if (_started) C.FlushSaves();
             Preview?.Dispose();
             if (AnimBrowserApi.Window == this) AnimBrowserApi.Window = null;

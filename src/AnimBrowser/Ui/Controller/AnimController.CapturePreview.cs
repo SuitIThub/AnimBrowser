@@ -21,6 +21,20 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         public string CapturePreviewCaption { get; private set; } = "";
         public bool CapturePreviewBusy { get; private set; }
 
+        /// <summary>The preview also records the hover animation and plays it (slower: one cycle per render).</summary>
+        public bool CapturePreviewAnimate
+        {
+            get => _previewAnimate;
+            set
+            {
+                if (_previewAnimate == value) return;
+                _previewAnimate = value;
+                if (!value) W.PreviewSheets.Release();
+                CapturePreviewDirty(0f);
+            }
+        }
+        private bool _previewAnimate;
+
 #if HS2 || AI
         private sealed class PreviewState
         {
@@ -114,6 +128,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             CapturePreviewBusy = false;
             CapturePreviewCaption = "";
+            _previewAnimate = false;
+            W.PreviewSheets.Release();
             p.Snap.Restore();
             CharacterMeasure.ClearCache();
         }
@@ -140,7 +156,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             try
             {
                 var e = p.Jobs[p.Index];
-                var res = new ShotResult();
+                var res = new ShotResult { WantSheet = _previewAnimate };
                 IEnumerator shoot = ShootEntry(e, p.Selected, p.Snap, PreviewLongSide, false, () => _preview != p || p.Token != token, res, p.Measured);
                 while (shoot.MoveNext()) yield return shoot.Current;
                 if (_preview != p || p.Token != token) yield break;
@@ -149,6 +165,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     if (CapturePreviewImage == null) CapturePreviewImage = new Texture2D(2, 2, TextureFormat.RGB24, false);
                     CapturePreviewImage.LoadImage(res.Png);
                 }
+                if (res.SheetJpg != null && res.Sheet != null)
+                {
+                    var sheet = new Texture2D(2, 2, TextureFormat.RGB24, false);
+                    if (sheet.LoadImage(res.SheetJpg)) W.PreviewSheets.Adopt(e.Key, sheet, res.Sheet);
+                    else UnityEngine.Object.Destroy(sheet);
+                }
+                else W.PreviewSheets.Release();
                 CapturePreviewCaption = (p.Index + 1) + " / " + p.Jobs.Count + " · " + NameOf(e) + (res.Png != null ? "" : ": " + (res.Error ?? "no picture"));
             }
             finally

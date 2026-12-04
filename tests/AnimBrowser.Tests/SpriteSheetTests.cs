@@ -98,5 +98,17 @@ namespace AnimBrowser.Tests
             var rough = CameraFollow.Offsets(jitter, 0f);
             Assert.True(smooth.Max(o => System.Math.Abs(o.X)) < rough.Max(o => System.Math.Abs(o.X)));
         }
+
+        [Fact]
+        public void Follow_OffsetAtInterpolatesCyclically()
+        {
+            var times = new[] { 0f, 0.25f, 0.5f, 0.75f };
+            var off = new[] { new V3(0, 0, 0), new V3(1, 0, 0), new V3(2, 0, 0), new V3(3, 0, 0) };
+            Assert.Equal(0.5f, CameraFollow.OffsetAt(times, off, 0.125f).X, 3);
+            Assert.Equal(2f, CameraFollow.OffsetAt(times, off, 0.5f).X, 3);
+            Assert.Equal(1.5f, CameraFollow.OffsetAt(times, off, 0.875f).X, 3); // back towards the first sample
+            Assert.Equal(0.5f, CameraFollow.OffsetAt(times, off, 1.125f).X, 3);  // wraps
+            Assert.Equal(0f, CameraFollow.OffsetAt(new float[0], new V3[0], 0.3f).X);
+        }
     }
 }
