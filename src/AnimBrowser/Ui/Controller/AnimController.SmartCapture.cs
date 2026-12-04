@@ -59,16 +59,24 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         }
 
         /// <summary>Puts one tile on the characters; returns the characters it uses (empty = it could not).</summary>
+        /// <remarks>FK and IK are switched off for the captured characters: with FK on, the FK pose overrides the
+        /// animation and every picture shows the same pose. The scene snapshot puts both back afterwards (the FK pose
+        /// itself stays in the character's data).</remarks>
         internal List<OCIChar> ApplyForCapture(Entry e, List<OCIChar> selected, Phase? phase = null)
         {
             if (e.Card == null)
             {
                 var c = selected[0];
+                Kinematics.Set(c, false, false);
                 Playback.Apply(e.Single!.Value, c);
                 return new List<OCIChar> { c };
             }
             var plan = AssignFor(e.Card, phase, selected, 0);
-            foreach (var (c, anim) in plan) Playback.Apply(anim, c);
+            foreach (var (c, anim) in plan)
+            {
+                Kinematics.Set(c, false, false);
+                Playback.Apply(anim, c);
+            }
             return plan.Select(p => p.Char).Distinct().ToList();
         }
 

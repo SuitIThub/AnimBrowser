@@ -123,7 +123,7 @@ Smart Capture takes the tile pictures by itself (HS2 and AI). Select the charact
 The start dialog shows a **live preview** of the shot exactly as it will be taken (◀ ▶ step through the tiles; it follows the camera sliders; the scene is put back when you close the dialog). It also shows what will be captured — tiles **without a picture**, with an **older picture**, or **already auto-captured** — and what is skipped and why (for example: no fitting character for a role). The camera settings (side angle, from above, margin, settle time, eyes to the camera) are kept; they and the **thumbnail resolution** (long side 256–1024 px, default 512; larger stays sharp on big screens) are also in **Settings…**.
 
 ## What happens
-For every tile the browser applies the animation (cards: every role on a fitting character, the loop phase), hides everyone else, waits until hair and clothes settle, measures the bones over one full cycle so nothing leaves the frame and takes the picture in the middle of it. A small box shows the progress, with pause and cancel. Afterwards the scene is put back as it was.
+For every tile the browser applies the animation (cards: every role on a fitting character, the loop phase), switches FK and IK off for those characters (they come back afterwards), hides everyone else, waits until hair and clothes settle, measures the bones over one full cycle so nothing leaves the frame and takes the picture in the middle of it. A small box shows the progress, with pause and cancel. Afterwards the scene is put back as it was.
 
 Pictures go to **UserData/com.hs2.sandbox/anim_thumbs**. Pictures of the old Anim Browser are never overwritten; they are still shown until a new one exists.
 
