@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace HS2SandboxPlugin.AnimBrowserNext.Model.Capture
+{
+    /// <summary>Grid of a sprite sheet (spec 2026-12-04): frames row by row from the top left, near-square.</summary>
+    public static class SheetGrid
+    {
+        public static int Columns(int frames) => Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Max(1, frames))));
+
+        public static int Rows(int frames) => Math.Max(1, (int)Math.Ceiling(Math.Max(1, frames) / (double)Columns(frames)));
+
+        /// <summary>UV rect (Unity: origin bottom left) of frame <paramref name="index"/>.</summary>
+        public static (float x, float y, float w, float h) Uv(int index, int cols, int rows)
+        {
+            cols = Math.Max(1, cols);
+            rows = Math.Max(1, rows);
+            int c = index % cols, r = index / cols;
+            float w = 1f / cols, h = 1f / rows;
+            return (c * w, 1f - (r + 1) * h, w, h);
+        }
+    }
+
+    /// <summary>What a sheet holds: frame size, grid, frames and seconds per phase (<c>&lt;key&gt;.sheet.json</c>).</summary>
+    public sealed class SheetMeta
+    {
+        public int FrameW, FrameH, Cols;
+        public readonly List<int> PhaseFrames = new List<int>();
+        public readonly List<float> PhaseSeconds = new List<float>();
+
+        public int Total => PhaseFrames.Sum();
+        public int Rows => (int)Math.Ceiling(Total / (double)Math.Max(1, Cols));
+        public float Seconds => PhaseSeconds.Sum();
+
+        /// <summary>The frame to show <paramref name="seconds"/> after the hover started (phases in order, then again).</summary>
+        public int FrameAt(float seconds)
+        {
+            float all = Seconds;
+            if (all <= 0f || Total == 0) return 0;
+            float t = seconds % all;
+            if (t < 0) t += all;
+            int start = 0;
+            for (int p = 0; p < PhaseFrames.Count; p++)
+            {
+                float len = p < PhaseSeconds.Count ? PhaseSeconds[p] : 0f;
+                int n = PhaseFrames[p];
+                if (t < len || p == PhaseFrames.Count - 1)
+                {
+                    int i = len > 0 ? (int)(t / len * n) : 0;
+                    return start + Math.Min(n - 1, Math.Max(0, i));
+                }
+                t -= len;
+                start += n;
+            }
+            return 0;
+        }
+
+        public string ToJson()
+        {
+            var sb = new StringBuilder("{");
+            sb.Append("\"version\":1,\"frameW\":").Append(FrameW).Append(",\"frameH\":").Append(FrameH).Append(",\"cols\":").Append(Cols);
+            sb.Append(",\"phaseFrames\":[").Append(string.Join(",", PhaseFrames.Select(n => n.ToString(CultureInfo.InvariantCulture)).ToArray())).Append(']');
+            sb.Append(",\"phaseSeconds\":[").Append(string.Join(",", PhaseSeconds.Select(s => s.ToString("0.###", CultureInfo.InvariantCulture)).ToArray())).Append("]}");
+            return sb.ToString();
+        }
+
+        /// <summary>Null when the text is missing, broken or does not describe a usable sheet.</summary>
+        public static SheetMeta? Parse(string? json)
+        {
+            if (string.IsNullOrEmpty(json) || !MiniJson.TryParse(json!, out var parsed) || !(MiniJson.Obj(parsed) is { } o)) return null;
+            var m = new SheetMeta
+            {
+                FrameW = (int)MiniJson.GetNum(o, "frameW"),
+                FrameH = (int)MiniJson.GetNum(o, "frameH"),
+                Cols = (int)MiniJson.GetNum(o, "cols")
+            };
+            foreach (var v in MiniJson.GetList(o, "phaseFrames")) if (v is double d) m.PhaseFrames.Add((int)d);
+            foreach (var v in MiniJson.GetList(o, "phaseSeconds")) if (v is double d) m.PhaseSeconds.Add((float)d);
+            if (m.FrameW <= 0 || m.FrameH <= 0 || m.Cols <= 0 || m.PhaseFrames.Count == 0 || m.PhaseFrames.Any(n => n <= 0)
+                || m.PhaseSeconds.Count != m.PhaseFrames.Count || m.PhaseSeconds.Any(s => s <= 0f)) return null;
+            return m;
+        }
+    }
+
+    public static class SheetTiming
+    {
+        /// <summary>Normalized times of <paramref name="n"/> frames spread evenly over one cycle (frame centres).</summary>
+        public static float[] FrameTimes(int n)
+        {
+            n = Math.Max(1, n);
+            var t = new float[n];
+            for (int i = 0; i < n; i++) t[i] = (i + 0.5f) / n;
+            return t;
+        }
+
+        /// <summary>Playback speed so a cycle of <paramref name="lengthSec"/> fits into <paramref name="maxSec"/> (never slower than 1).</summary>
+        public static float SpeedFor(float lengthSec, float maxSec)
+        {
+            if (lengthSec <= 0f || maxSec <= 0f || lengthSec <= maxSec) return 1f;
+            return lengthSec / maxSec;
+        }
+    }
+
+    /// <summary>Camera for a walking character: decided from the bones' centre per frame.</summary>
+    public static class CameraFollow
+    {
+        /// <summary>True when the centre leaves its mean spot by more than <paramref name="threshold"/> × body height
+        /// on the ground plane.</summary>
+        public static bool IsWalking(IList<V3> centres, float bodyHeight, float threshold)
+        {
+            if (centres.Count < 2 || bodyHeight <= 0f) return false;
+            float mx = centres.Average(c => c.X), mz = centres.Average(c => c.Z);
+            float max = centres.Max(c => (float)Math.Sqrt((c.X - mx) * (c.X - mx) + (c.Z - mz) * (c.Z - mz)));
+            return max > threshold * bodyHeight;
+        }
+
+        /// <summary>Offset of each frame's centre from the mean on the ground plane (y = 0), smoothed by neighbours
+        /// (<paramref name="smoothing"/> 0 = none, towards 1 = strong), still averaging to zero.</summary>
+        public static V3[] Offsets(IList<V3> centres, float smoothing)
+        {
+            int n = centres.Count;
+            var o = new V3[n];
+            if (n == 0) return o;
+            float mx = centres.Average(c => c.X), mz = centres.Average(c => c.Z);
+            for (int i = 0; i < n; i++) o[i] = new V3(centres[i].X - mx, 0f, centres[i].Z - mz);
+            float s = Math.Max(0f, Math.Min(0.95f, smoothing));
+            if (s > 0f && n > 2)
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    var next = new V3[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        var a = o[Math.Max(0, i - 1)];
+                        var b = o[Math.Min(n - 1, i + 1)];
+                        var avg = (a + b) * 0.5f;
+                        next[i] = o[i] * (1f - s) + avg * s;
+                    }
+                    o = next;
+                }
+            float ax = o.Average(v => v.X), az = o.Average(v => v.Z);
+            for (int i = 0; i < n; i++) o[i] = new V3(o[i].X - ax, 0f, o[i].Z - az);
+            return o;
+        }
+    }
+}
