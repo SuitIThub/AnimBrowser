@@ -14,13 +14,27 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         internal AnimController C = null!;
         internal ThumbnailCache Thumbs = new ThumbnailCache();
+        internal readonly SheetPlayer Sheets = new SheetPlayer();
+        /// <summary>Dev job: the tile whose big picture acts as hovered (unattended check of the hover animation).</summary>
+        internal string? DevHoverKey;
+        /// <summary>The hover animation recorded by the Smart capture preview.</summary>
+        internal readonly SheetPlayer PreviewSheets = new SheetPlayer();
         private TreeColumn _tree = null!;
         private GalleryView _gallery = null!;
         private Inspector _inspector = null!;
+        internal Inspector InspectorPanel => _inspector;
+        internal Dialogs Dialogs { get; private set; } = null!;
+
+        /// <summary>Shows a tab of the right column (and the column itself).</summary>
+        internal void OpenInspectorTab(int tab)
+        {
+            if (C.Options.RightCollapsed) { C.Options.RightCollapsed = false; C.SaveOptions(); }
+            _inspector.Tab = tab;
+        }
         internal AnimPreview Preview = null!;
 
         /// <summary>What the middle column shows.</summary>
-        internal enum Middle { Gallery, Organize, Review, Help, Capture }
+        internal enum Middle { Gallery, Organize, Review, Help }
         internal Middle MiddleView = Middle.Gallery;
 
         private float _hiddenSince = -1f;
@@ -45,6 +59,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _tree = new TreeColumn(this);
             _gallery = new GalleryView(this);
             _inspector = new Inspector(this);
+            Dialogs = new Dialogs(this);
             Preview = new AnimPreview(this);
             InitControls();
             InitStash();
@@ -131,6 +146,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         private void OnDestroy()
         {
+            Sheets.Release();
+            PreviewSheets.Release();
             if (_started) C.FlushSaves();
             Preview?.Dispose();
             if (AnimBrowserApi.Window == this) AnimBrowserApi.Window = null;
@@ -214,6 +231,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             DrawBody(rest);
             DrawMessage(all);
             DrawWindowLevelExtra(all);
+            Dialogs.DrawWindowLevel(all);
             Menus.DrawActive(all);
             Tooltip.DrawActive(all);
             DrawResizeGrips(all);
@@ -273,24 +291,18 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         partial void HeaderChipsExtra(Rect r, ref float rightEdge);
 
+        /// <summary>The header "⋯" menu, as in the Pose Browser: the less frequent actions, then Settings… and Help.</summary>
         internal List<MenuItem> MainMenu()
         {
-            var o = C.Options;
-            var items = new List<MenuItem>
-            {
-                new MenuItem(o.ShowTranslated ? "Show original names" : "Show translated names", "languages", () => C.SetShowTranslated(!o.ShowTranslated)),
-                new MenuItem(o.HoverPreview ? "Turn hover preview off" : "Turn hover preview on", "eye", () => { o.HoverPreview = !o.HoverPreview; C.SaveOptions(); }),
-                new MenuItem(C.Data.HideNonStudio ? "Show animations Studio does not list" : "Hide animations Studio does not list", "filter",
-                    () => C.Edit(d => { d.HideNonStudio = !d.HideNonStudio; return true; })),
-                MenuItem.Sep(),
-                new MenuItem("Style: Graphite", o.Preset == 0 ? "check" : null, () => { o.Preset = 0; C.SaveOptions(); }),
-                new MenuItem("Style: Glass", o.Preset == 1 ? "check" : null, () => { o.Preset = 1; C.SaveOptions(); }),
-                new MenuItem("Style: Paper", o.Preset == 2 ? "check" : null, () => { o.Preset = 2; C.SaveOptions(); }),
-                new MenuItem("Larger UI", "zoom-in", () => { o.UiScale = Mathf.Min(3f, o.UiScale + 0.1f); C.SaveOptions(); }),
-                new MenuItem("Smaller UI", "zoom-out", () => { o.UiScale = Mathf.Max(0.5f, o.UiScale - 0.1f); C.SaveOptions(); }),
-            };
+            var items = new List<MenuItem>();
             MainMenuOrganize(items);
+            items.Add(new MenuItem("Tag categories…", "tags", Dialogs.ShowTagCategories));
+            items.Add(new MenuItem(C.Reloading ? "Reloading the catalog…" : "Reload catalog", "refresh-cw", () => C.ReloadCatalog(),
+                !C.Loading && !C.Reloading && !CaptureBusy));
             MainMenuExtra(items);
+            items.Add(MenuItem.Sep());
+            items.Add(new MenuItem("Settings…", "settings", Dialogs.ShowSettings));
+            items.Add(new MenuItem("Help", "circle-help", () => OpenHelp()));
             return items;
         }
 
@@ -330,7 +342,6 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 case Middle.Organize: DrawOrganize(rest.R(), ref drawn); break;
                 case Middle.Review: DrawReview(rest.R(), ref drawn); break;
                 case Middle.Help: DrawHelp(rest.R(), ref drawn); break;
-                case Middle.Capture: DrawCaptureStart(rest.R(), ref drawn); break;
             }
             if (!drawn)
             {
@@ -342,7 +353,6 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         partial void DrawOrganize(Rect r, ref bool drawn);
         partial void DrawReview(Rect r, ref bool drawn);
         partial void DrawHelp(Rect r, ref bool drawn);
-        partial void DrawCaptureStart(Rect r, ref bool drawn);
 
         private void Splitter(Rect r, int which, float currentW)
         {

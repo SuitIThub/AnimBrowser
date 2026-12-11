@@ -13,6 +13,25 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
     {
         private void RegisterDevCommands()
         {
+            DevJob.Handlers["ab-reload"] = _ =>
+            {
+                C.ReloadCatalog();
+                return C.Reloading ? "reload started" : "reload not started";
+            };
+            DevJob.Handlers["ab-preview"] = _ =>
+                (C.CapturePreviewActive ? "active" : "inactive") + (C.CapturePreviewBusy ? " busy" : "") + " | " + C.CapturePreviewCaption +
+                " | image " + (C.CapturePreviewImage != null ? C.CapturePreviewImage.width + "x" + C.CapturePreviewImage.height : "none");
+            DevJob.Handlers["ab-dialog"] = arg =>
+            {
+                switch ((arg ?? "").Trim())
+                {
+                    case "settings": Dialogs.ShowSettings(); break;
+                    case "tags": Dialogs.ShowTagCategories(); break;
+                    case "capture": OpenSmartCapture(); break;
+                    default: Dialogs.Close(); break;
+                }
+                return Dialogs.Open ? "open" : "closed";
+            };
             DevJob.Handlers["ab-status"] = _ =>
             {
                 C.RefreshCharacters();
@@ -74,6 +93,46 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 var plan = C.PlanCapture(scope);
                 C.StartSmartCapture(scope, new HashSet<CaptureClass> { CaptureClass.NoImage, CaptureClass.OldImage, CaptureClass.AutoCaptured });
                 return scope.Count + " tiles, " + plan.Jobs.Count + " jobs, skipped: " + string.Join("; ", plan.Skipped.Select(s => s.Name + ": " + s.Reason).ToArray());
+            };
+            // "phases": the first card with several phases that the selected characters can play; a name: that tile;
+            // else the first plain tile
+            DevJob.Handlers["ab-select"] = arg =>
+            {
+                var tree = C.Library;
+                if (tree == null) return "not loaded";
+                C.RefreshCharacters();
+                string want = (arg ?? "").Trim();
+                bool phases = want == "phases";
+                bool byName = want.Length > 0 && !phases;
+                foreach (var n in Walk(tree.Root))
+                {
+                    C.SelectNode(n);
+                    foreach (var e in C.Entries)
+                    {
+                        bool ok = byName ? C.NameOf(e).Equals(want, StringComparison.OrdinalIgnoreCase)
+                            : phases
+                            ? e.Card != null && RoleAssign.Phases(e.Card).Count > 1 && C.PlanCapture(new[] { e }).Jobs.Count == 1
+                            : e.Card == null;
+                        if (!ok) continue;
+                        C.Selected.Clear();
+                        C.Selected.Add(e.Key);
+                        C.Anchor = e.Key;
+                        return n.Name + " / " + C.NameOf(e) + (e.Card != null ? " (" + string.Join(",", RoleAssign.Phases(e.Card).Select(p => p.ToString()).ToArray()) + ")" : "");
+                    }
+                }
+                return "none";
+            };
+            DevJob.Handlers["ab-sheet"] = _ =>
+            {
+                if (C.Anchor == null || C.EntryByKey(C.Anchor) is not { } e) return "nothing selected";
+                string mp = ThumbPaths.SheetMetaPathFor(e), sp = ThumbPaths.SheetPathFor(e);
+                if (!System.IO.File.Exists(mp)) return "no sheet for " + C.NameOf(e);
+                return C.NameOf(e) + " | " + System.IO.File.ReadAllText(mp) + " | " + new System.IO.FileInfo(sp).Length / 1024 + " KB | " + sp;
+            };
+            DevJob.Handlers["ab-hover"] = arg =>
+            {
+                DevHoverKey = (arg ?? "").Trim() == "off" ? null : C.Anchor;
+                return DevHoverKey ?? "off";
             };
             DevJob.Handlers["ab-apply"] = _ =>
             {

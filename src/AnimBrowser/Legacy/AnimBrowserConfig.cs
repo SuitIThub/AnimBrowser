@@ -24,6 +24,15 @@ namespace HS2SandboxPlugin
         public static ConfigEntry<bool>? SmartCaptureEyesToCamera;
         public static ConfigEntry<int>? SmartCaptureGeneration, SmartCaptureLongSide;
 
+        // hover animation (sprite sheet per tile, spec 2026-12-04)
+        public static ConfigEntry<bool>? SheetEnabled;
+        public static ConfigEntry<int>? SheetFrameRate, SheetSize;
+        public static ConfigEntry<float>? SheetMaxSeconds, SheetFollowThreshold;
+        public static readonly int[] SheetFrameRateChoices = { 6, 8, 10, 12, 15, 20, 24, 30 };
+        public static readonly int[] SheetSizeChoices = { 128, 192, 256, 384, 512 };
+        public static int SheetFps => SheetFrameRate is { } e && System.Array.IndexOf(SheetFrameRateChoices, e.Value) >= 0 ? e.Value : 10;
+        public static int SheetLongSide => SheetSize is { } e && System.Array.IndexOf(SheetSizeChoices, e.Value) >= 0 ? e.Value : 256;
+
         /// <summary>Choices for the Smart Capture image size (long side, px), as in the Pose Browser.</summary>
         public static readonly int[] ThumbnailResolutions = { 256, 384, 512, 768, 1024 };
         public const int DefaultThumbnailResolution = 512;
@@ -67,6 +76,17 @@ namespace HS2SandboxPlugin
             SmartCaptureMargin = cfg.Bind(sc, "Margin", 0.05f,
                 new ConfigDescription("Empty border around the figures, as a share of the picture.", new AcceptableValueRange<float>(0f, 0.2f)));
             SmartCaptureEyesToCamera = cfg.Bind(sc, "Eyes to camera", true, "Characters look into the capture camera (their eye setting is put back after).");
+            SheetEnabled = cfg.Bind(sc, "Record hover animation", true,
+                "Smart capture also records one cycle as a sprite sheet next to the picture; hovering the tile plays it.");
+            SheetFrameRate = cfg.Bind(sc, "Hover animation frame rate", 10,
+                new ConfigDescription("Pictures per second of the hover animation; the number of pictures follows from the length of each phase.",
+                    new AcceptableValueList<int>(SheetFrameRateChoices)));
+            SheetSize = cfg.Bind(sc, "Hover animation size (px)", 256,
+                new ConfigDescription("Long side of one frame of the hover animation.", new AcceptableValueList<int>(SheetSizeChoices)));
+            SheetMaxSeconds = cfg.Bind(sc, "Hover animation max duration", 8f,
+                new ConfigDescription("Longer cycles are played faster while recording so they fit (seconds).", new AcceptableValueRange<float>(2f, 20f)));
+            SheetFollowThreshold = cfg.Bind(sc, "Follow walking characters", 0.35f,
+                new ConfigDescription("The camera follows a character whose centre moves further than this many body heights; below, it stays fixed.", new AcceptableValueRange<float>(0.1f, 2f)));
             SmartCaptureLongSide = cfg.Bind(sc, "Thumbnail resolution (px)", DefaultThumbnailResolution,
                 new ConfigDescription("Long side of the thumbnails Smart Capture saves. Larger images stay sharp on big screens and high UI scales but take more space. " +
                     "Existing thumbnails keep their size until they are captured again.", new AcceptableValueList<int>(ThumbnailResolutions)));

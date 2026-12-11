@@ -103,7 +103,11 @@ namespace HS2SandboxPlugin
                     continue;
                 try
                 {
-                    if (oci.oiCharInfo != null)
+                    // Studio's own "items" switch: OptionItemCtrl.visible stores the flag AND shows/hides the item
+                    // objects; writing only oiCharInfo.animeOptionVisible changed nothing on screen.
+                    if (oci.optionItemCtrl != null)
+                        oci.optionItemCtrl.visible = visible;
+                    else if (oci.oiCharInfo != null)
                         oci.oiCharInfo.animeOptionVisible = visible;
                 }
                 catch
@@ -111,6 +115,8 @@ namespace HS2SandboxPlugin
                     // ignored
                 }
             }
+
+            AnimBrowserAnimationUiBridge.TryRefreshFirstSelected(characters);
         }
 
         public static void SetForceLoop(IEnumerable<OCIChar> characters, bool forceLoop)
@@ -229,6 +235,9 @@ namespace HS2SandboxPlugin
             return false;
         }
 
+        /// <summary>Length of the playing clip at speed 1. The clip's own length comes first: the state's length is
+        /// divided by the speed, so it is endless while the character is paused (speed 0), which made the time slider
+        /// unusable in a paused animation.</summary>
         public static bool TryGetClipLengthSeconds(OCIChar? oci, out float clipLengthSeconds)
         {
             clipLengthSeconds = 0f;
@@ -241,17 +250,17 @@ namespace HS2SandboxPlugin
                 if (animator == null)
                     return false;
 
-                AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-                if (state.length > 0f)
+                AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+                if (clips != null && clips.Length > 0 && clips[0].clip != null && IsUsableLength(clips[0].clip.length))
                 {
-                    clipLengthSeconds = state.length;
+                    clipLengthSeconds = clips[0].clip.length;
                     return true;
                 }
 
-                AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
-                if (clips != null && clips.Length > 0 && clips[0].clip != null && clips[0].clip.length > 0f)
+                AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+                if (IsUsableLength(state.length))
                 {
-                    clipLengthSeconds = clips[0].clip.length;
+                    clipLengthSeconds = state.length;
                     return true;
                 }
             }
@@ -262,6 +271,8 @@ namespace HS2SandboxPlugin
 
             return false;
         }
+
+        private static bool IsUsableLength(float seconds) => IsFinitePlaybackTime(seconds) && seconds > 0f;
 
         public static bool TryGetGroupClipLengthSeconds(IList<OCIChar> characters, out float clipLengthSeconds)
         {

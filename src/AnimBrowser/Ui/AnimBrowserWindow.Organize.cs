@@ -28,8 +28,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 
         partial void MainMenuOrganize(List<MenuItem> items)
         {
-            items.Insert(0, new MenuItem("Organize library…", "folder-tree", () => OpenOrganize(C.SelectedNode?.Id)));
-            items.Insert(1, MenuItem.Sep());
+            items.Add(new MenuItem("Organize library…", "folder-tree", () => OpenOrganize(C.SelectedNode?.Id)));
         }
 
         partial void NodeMenuOrganize(LibraryNode n, List<MenuItem> items)

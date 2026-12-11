@@ -29,11 +29,11 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model.Help
     {
         public const string Start = "start", Window = "window", Library = "library", Organize = "organize", Cards = "cards",
             Sorting = "sorting", Search = "search", Controls = "controls", History = "history", Capture = "capture",
-            Minimize = "minimize", Plugins = "plugins", Data = "data";
+            Minimize = "minimize", Settings = "settings", Plugins = "plugins", Data = "data";
 
         public static readonly string[] All =
         {
-            Start, Window, Library, Organize, Cards, Sorting, Search, Controls, History, Capture, Minimize, Plugins, Data
+            Start, Window, Library, Organize, Cards, Sorting, Search, Controls, History, Capture, Minimize, Settings, Plugins, Data
         };
     }
 

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 {
-    /// <summary>Tags tab: every tag by category, with how often it is used; rename, move to another category, delete; tag
+    /// <summary>Tag manager (drawn by the "Tag categories" dialog): every tag by category, with how often it is used; rename, move to another category, delete; tag
     /// categories (new, rename, order, "fits anywhere"). Same file format as the Pose Browser's categories.</summary>
     internal sealed partial class Inspector
     {
@@ -14,12 +14,6 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private string _tagEditText = "", _catEditText = "";
         private Dictionary<string, int>? _tagUse;
         private int _tagUseVersion = -1;
-
-        partial void DrawTagsTab(Rect body, ref bool drawn)
-        {
-            drawn = true;
-            Scrolled(body, "ab_insp_tags", DrawTags);
-        }
 
         private int Uses(string tag)
         {
@@ -34,7 +28,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             return _tagUse.TryGetValue(tag, out int c) ? c : 0;
         }
 
-        private float DrawTags(float w, float y)
+        internal float DrawTagManager(float w, float y)
         {
             float rowH = Kit.T.RowH, lineH = Kit.S(24);
             if (Widgets.Button(new Rect(0, y, w, rowH), "New tag category", "plus", ButtonKind.Ghost))

@@ -20,6 +20,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         private float _builtWidth = -1f, _builtRowH = -1f;
         private readonly List<string> _wanted = new List<string>();
         private readonly Dictionary<string, string?> _thumbOf = new Dictionary<string, string?>(StringComparer.Ordinal);
+        // real aspect ratios of the pictures (read from the PNG header once), as in the Pose Browser's justified gallery
+        private static readonly Dictionary<string, float> AspectOf = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         private float _saveZoomAt = -1f;
         private readonly System.Random _random = new System.Random();
 
@@ -33,6 +35,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
         public void ForgetThumbs()
         {
             _thumbOf.Clear();
+            AspectOf.Clear();
+            _w.Sheets.ForgetAll();
             Invalidate();
         }
 
@@ -114,7 +118,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             int n = C.Entries.Count, selN = C.Selected.Count;
             string text = n.ToString("N0") + (n == 1 ? " entry" : " entries") + (selN > 0 ? " · " + selN + " selected" : "");
-            string where = C.View == ViewKind.Favorites ? "Favourites" : C.View == ViewKind.Recent ? "Recently used" : C.SelectedNode?.Name ?? "";
+            string where = C.View == ViewKind.Favorites ? "Favourites" : C.View == ViewKind.Recent ? "Recently used" :
+                C.SelectedNode?.Kind == NodeKind.Root ? TreeColumn.AllLabel : C.SelectedNode?.Name ?? "";
             if (where.Length > 0) text = where + " · " + text;
             float tw = tabs.x - r.x - Kit.S(8);
             if (tw > Kit.S(40)) Widgets.Label(new Rect(r.x, r.y, tw, s), Kit.Fit(text, Kit.Small, tw), dim: true);
@@ -144,8 +149,34 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _builtWidth = width;
             _builtRowH = rowH;
             _tiles.Clear();
-            for (int i = 0; i < C.Entries.Count; i++) _tiles.Add(new GalleryTile(i, 1f, false));
+            for (int i = 0; i < C.Entries.Count; i++) _tiles.Add(new GalleryTile(i, TileAspect(C.Entries[i]), false));
             _layout = JustifiedRows.Build(_tiles, width, rowH, Kit.T.Gap, Array.Empty<int>(), _ => Array.Empty<GalleryTile>());
+        }
+
+        /// <summary>Width / height of the tile: its picture's, 1 without a picture.</summary>
+        private float TileAspect(Entry e)
+        {
+            string? path = ThumbOf(e);
+            if (path == null) return 1f;
+            if (AspectOf.TryGetValue(path, out float a)) return a;
+            a = 1f;
+            try
+            {
+                using (var fs = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                    if (Model.Capture.PngSize.TryRead(fs, out int w, out int h)) a = Model.Capture.PngSize.Aspect(w, h);
+            }
+            catch (Exception) { /* unreadable: square */ }
+            AspectOf[path] = a;
+            return a;
+        }
+
+        /// <summary>The largest rect of the texture's aspect inside <paramref name="r"/> (centred).</summary>
+        private static Rect Fit(Rect r, int w, int h)
+        {
+            if (w <= 0 || h <= 0) return r;
+            float s = Mathf.Min(r.width / w, r.height / h);
+            float iw = w * s, ih = h * s;
+            return new Rect(r.x + (r.width - iw) / 2f, r.y + (r.height - ih) / 2f, iw, ih);
         }
 
         private string? ThumbOf(Entry e)
@@ -183,16 +214,18 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             bool hover = Kit.Hover(r) && !Menus.BlocksPointer();
             var t = Kit.T;
             string name = C.NameOf(e);
-            if (hover) _w.Preview.Hover(e);
+            // hover: the recorded animation if the tile has one, else the stick figure
+            Texture? sheet = hover && C.Options.HoverPreview ? _w.Sheets.Frame(e) : null;
+            if (hover && sheet == null) _w.Preview.Hover(e);
             var phaseChips = PhaseChips(r, e);
             if (Event.current.type == EventType.Repaint)
             {
                 Rect img = t.CaptionOverlay ? r : new Rect(r.x, r.y, r.width, Mathf.Max(0, r.height - Kit.S(20)));
                 Gfx.Rect(r, hover ? Kit.CardHover : Kit.CardBg, t.RadiusCard);
-                Texture? live = hover && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null;
+                Texture? live = sheet ?? (hover && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null);
                 string? path = ThumbOf(e);
                 var tex = path != null ? _w.Thumbs.Get(path) : null;
-                if (live != null) Gfx.Texture(img, live, t.RadiusCard, Color.white);
+                if (live != null) Gfx.Texture(Fit(img, live.width, live.height), live, t.RadiusCard, Color.white);
                 else if (tex != null) Gfx.Texture(img, tex, t.RadiusCard, Color.white);
                 else Placeholder(img, e, path != null && !_w.Thumbs.Failed(path));
                 Caption(r, name);

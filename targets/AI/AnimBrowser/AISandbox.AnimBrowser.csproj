@@ -24,7 +24,7 @@
       <Link>ab-icons.json</Link>
     </EmbeddedResource>
     <Content Include="$(AssetsRoot)anim-icon.png" CopyToOutputDirectory="Always" Link="anim-icon.png" />
-    <EmbeddedResource Include="$(SrcRoot)AnimBrowser\Help\handbook.md">
+    <EmbeddedResource Include="$(SrcRoot)AnimBrowser\Help\handbook.md;$(SrcRoot)AnimBrowser\Help\img\*.jpg">
       <LogicalName>AnimBrowserNext.Help.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="$(AssetsRoot)anim-logo.png">

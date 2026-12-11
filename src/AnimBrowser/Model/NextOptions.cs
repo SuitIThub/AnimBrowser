@@ -9,9 +9,20 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
     /// <summary>Inspector tabs (spec §5).</summary>
     public static class InspectorTabs
     {
-        public const int Selection = 0, Controls = 1, Chars = 2, History = 3, Tags = 4, Plugins = 5;
-        public static readonly string[] Names = { "Selection", "Controls", "Chars", "History", "Tags", "Plugins" };
-        public static readonly string[] Icons = { "image", "sliders-horizontal", "users", "history", "tag", "puzzle" };
+        // the Pose Browser's layout: text tabs; tag management is the "Tag categories" dialog
+        public const int Selection = 0, History = 1, Controls = 2, Chars = 3, Plugins = 4;
+        public const int Layout = 2;
+        public static readonly string[] Names = { "Selection", "History", "Controls", "Chars", "Plugins" };
+
+        /// <summary>Tab index saved by layout 1 (Selection, Controls, Chars, History, Tags, Plugins) → layout 2.</summary>
+        public static int Migrate(int oldTab) => oldTab switch
+        {
+            1 => Controls,
+            2 => Chars,
+            3 => History,
+            5 => Plugins,
+            _ => Selection
+        };
     }
 
     /// <summary>UI state of the Anim Browser (<c>anim_browser_options.json</c>). Hotkeys and general options stay in the
@@ -61,6 +72,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
             N("w", W);
             N("h", H);
             N("inspectorTab", InspectorTab);
+            N("tabLayout", InspectorTabs.Layout);
             N("sort", Sort);
             B("originalView", OriginalView);
             B("showTranslated", ShowTranslated);
@@ -106,6 +118,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Model
             o.W = Clamp(F("w", o.W), 300f, 10000f);
             o.H = Clamp(F("h", o.H), 240f, 10000f);
             o.InspectorTab = (int)MiniJson.GetNum(d, "inspectorTab", 0);
+            if ((int)MiniJson.GetNum(d, "tabLayout", 1) < InspectorTabs.Layout) o.InspectorTab = InspectorTabs.Migrate(o.InspectorTab);
             if (o.InspectorTab < 0 || o.InspectorTab >= InspectorTabs.Names.Length) o.InspectorTab = InspectorTabs.Selection;
             o.Sort = (int)MiniJson.GetNum(d, "sort", 0);
             if (!Enum.IsDefined(typeof(SortMode), o.Sort)) o.Sort = (int)SortMode.Mod;

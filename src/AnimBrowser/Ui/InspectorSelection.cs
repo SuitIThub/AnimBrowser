@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HS2SandboxPlugin.AnimBrowserNext.Layout;
+using HS2SandboxPlugin.AnimBrowserNext.Model;
 using HS2SandboxPlugin.AnimBrowserNext.Model.Catalog;
 using HS2SandboxPlugin.AnimBrowserNext.Model.Library;
 using UnityEngine;
@@ -87,12 +89,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             // picture (live preview while the mouse is over it)
             float picH = Mathf.Min(w, Kit.S(220));
             Rect pic = new Rect(0, y, w, picH);
-            bool overPic = Kit.Hover(pic);
-            if (overPic) _w.Preview.Hover(e);
+            bool overPic = Kit.Hover(pic) || _w.DevHoverKey == e.Key;
+            Texture? sheet = overPic && C.Options.HoverPreview ? _w.Sheets.Frame(e) : null;
+            if (overPic && sheet == null) _w.Preview.Hover(e);
             if (Event.current.type == EventType.Repaint)
             {
                 Gfx.Rect(pic, Kit.Placeholder, t.RadiusCard);
-                Texture? live = overPic && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null;
+                Texture? live = sheet ?? (overPic && _w.Preview.ShownKey == e.Key ? _w.Preview.Texture : null);
                 string? path = ThumbPaths.Find(e);
                 var tex = live ?? (path != null ? _w.Thumbs.Get(path) : null);
                 if (path != null && tex == null) _w.Thumbs.Request(new List<string> { path });
@@ -104,7 +107,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 }
                 else Icons.Draw(Kit.Sq(pic, Kit.S(36)), "person-standing", Kit.TextDim * new Color(1, 1, 1, 0.5f));
             }
-            if (overPic) Tooltip.Set(pic, C.Options.HoverPreview ? "Stick-figure preview while the mouse is here" : "Hover preview is off (… menu)");
+            if (overPic) Tooltip.Set(pic, !C.Options.HoverPreview ? "Hover preview is off (⋯ → Settings…)"
+                : sheet != null ? "Recorded animation while the mouse is here" : "Stick-figure preview while the mouse is here (Smart capture records the real animation)");
             y += picH + Kit.S(8);
 
             // name + rename
@@ -149,8 +153,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             if (e.Card == null)
             {
                 if (Widgets.Button(new Rect(0, y, w, rowH), "Apply to selected characters", "play", ButtonKind.Primary)) C.Apply(e);
-                y += rowH + Kit.S(10);
-                return y;
+                y += rowH + Kit.S(8);
+                return OneActions(e, w, y) + Kit.S(4);
             }
             var phases = RoleAssign.Phases(e.Card);
             if (phases.Count <= 1)
@@ -165,8 +169,51 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                             phases[i] == RoleAssign.DefaultPhase(e.Card) ? ButtonKind.Primary : ButtonKind.Normal))
                         C.Apply(e, phases[i]);
             }
-            y += rowH + Kit.S(10);
+            y += rowH + Kit.S(8);
+            y = OneActions(e, w, y) + Kit.S(4);
             return DrawCard(e, w, y);
+        }
+
+        /// <summary>The action row of one tile, as in the Pose Browser.</summary>
+        private float OneActions(Entry e, float w, float y)
+        {
+            var actions = new List<(string label, string icon, Action run, string? tip)>
+            {
+                ("Image", "camera", () => _w.OpenSmartCapture(new List<Entry> { e }),
+                    C.SmartCaptureAvailable ? "Capture a new thumbnail (Smart Capture)" : "Capture a new thumbnail by hand"),
+                ("Tree", "folder-tree", () => _w.RevealInTree(e), "Show this tile in the tree"),
+                ("Controls", "sliders-horizontal", () => Tab = InspectorTabs.Controls, "Speed, time, loop, FK/IK of the selected characters"),
+            };
+            return ActionButtons(w, y, actions);
+        }
+
+        private readonly List<float> _actionWidths = new List<float>();
+        private readonly List<Box> _actionFlow = new List<Box>();
+
+        /// <summary>Buttons spread evenly per line (the Pose Browser's inspector action row).</summary>
+        private float ActionButtons(float w, float y, List<(string label, string icon, Action run, string? tip)> actions)
+        {
+            float rowH = Kit.T.RowH;
+            _actionWidths.Clear();
+            foreach (var a in actions) _actionWidths.Add(Mathf.Max(Kit.S(86), Kit.TextWidth(a.label, Kit.Body) + Kit.S(40)));
+            FlowWrap.Layout(_actionWidths, w, rowH, Kit.S(6), _actionFlow, out float h);
+            var rects = _actionFlow;
+            for (int i = 0; i < actions.Count; i++)
+            {
+                var b = rects[i];
+                float lineW = 0;
+                int count = 0;
+                for (int k = 0; k < rects.Count; k++)
+                    if (Mathf.Approximately(rects[k].Y, b.Y)) { lineW += rects[k].W; count++; }
+                float extra = count > 0 ? (w - lineW - (count - 1) * Kit.S(6)) / count : 0;
+                int pos = 0;
+                for (int k = 0; k < i; k++)
+                    if (Mathf.Approximately(rects[k].Y, b.Y)) pos++;
+                float x = b.X + pos * extra;
+                if (Widgets.Button(new Rect(x, y + b.Y, b.W + extra, rowH), actions[i].label, actions[i].icon, ButtonKind.Normal, tooltip: actions[i].tip))
+                    actions[i].run();
+            }
+            return y + h + Kit.S(6);
         }
 
         private float DrawCard(Entry e, float w, float y)
@@ -321,9 +368,13 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             y += Kit.S(8);
             y = DrawTagEditor(sel, w, y) + Kit.S(6);
             bool allFav = sel.All(C.IsFavorite);
-            if (Widgets.Button(new Rect(0, y, w, rowH), allFav ? "Remove from favourites" : "Add all to favourites", "star"))
-                foreach (var e in sel) C.Tags.SetFavorite(e.Key, !allFav);
-            y += rowH + Kit.S(4);
+            var many = sel;
+            y = ActionButtons(w, y, new List<(string label, string icon, Action run, string? tip)>
+            {
+                ("Images", "camera", () => _w.OpenSmartCapture(many), "Capture thumbnails of the selected tiles (Smart Capture)"),
+                (allFav ? "Unstar" : "Star all", "star", () => { foreach (var e in many) C.Tags.SetFavorite(e.Key, !allFav); },
+                    allFav ? "Remove all from favourites" : "Add all to favourites"),
+            });
             bool canBundle = anims >= 2 && anims <= 24;
             if (Widgets.Button(new Rect(0, y, w, rowH), "Bundle into one card", "group", ButtonKind.Primary, canBundle,
                     canBundle ? "One tile; roles and phases come from the names and can be changed afterwards." : "A card holds 2 to 24 animations."))

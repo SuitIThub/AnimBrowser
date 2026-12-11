@@ -24,6 +24,16 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Integration.Capture
         /// live camera to the camera target), so the subject of the shot is out of focus.</remarks>
         public static byte[] Render(Camera cam, FrameResult f, int generation, int outLong = 512)
         {
+            var small = RenderSmall(cam, f, outLong);
+            byte[] png = small.EncodeToPNG();
+            Object.Destroy(small);
+            return generation > 0 ? CaptureMarker.Add(png, generation) : png;
+        }
+
+        /// <summary>The shot as a texture of the format's size with the long side <paramref name="outLong"/> (the caller
+        /// destroys it). Used for the picture and for every frame of the hover animation.</summary>
+        public static Texture2D RenderSmall(Camera cam, FrameResult f, int outLong)
+        {
             int rw = Screen.width, rh = Screen.height;
             CaptureFormats.Size(f.Format, outLong, out int ow, out int oh);
             Vector3 pos = cam.transform.position;
@@ -62,10 +72,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Integration.Capture
                 cam.fieldOfView = fov;
                 cam.ResetAspect();
             }
-            var small = Downscale(tex, ow, oh);
-            byte[] png = small.EncodeToPNG();
-            Object.Destroy(small);
-            return generation > 0 ? CaptureMarker.Add(png, generation) : png;
+            return Downscale(tex, ow, oh);
         }
 
         private struct DofState
