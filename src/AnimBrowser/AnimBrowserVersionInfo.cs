@@ -7,15 +7,15 @@ namespace HS2SandboxPlugin
     public static class AnimBrowserVersionInfo
     {
 #if KKS
-        public const string Version = "2.0.0";
+        public const string Version = "2.0.1";
         public const string StandaloneDllAssetName = "KKSSandbox.AnimBrowser.dll";
         public const string UpdateCheckUserAgent = "KKSSandbox-AnimBrowser-UpdateCheck";
 #elif HS2
-        public const string Version = "2.0.0";
+        public const string Version = "2.0.1";
         public const string StandaloneDllAssetName = "HS2Sandbox.AnimBrowser.dll";
         public const string UpdateCheckUserAgent = "HS2Sandbox-AnimBrowser-UpdateCheck";
 #else
-        public const string Version = "2.0.0";
+        public const string Version = "2.0.1";
         public const string StandaloneDllAssetName = "AISandbox.AnimBrowser.dll";
         public const string UpdateCheckUserAgent = "AISandbox-AnimBrowser-UpdateCheck";
 #endif
