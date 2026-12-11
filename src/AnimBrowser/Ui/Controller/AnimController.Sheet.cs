@@ -154,19 +154,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
         }
 
-        /// <summary>Length of the playing clip at speed 1. The state's length is divided by the speed, so it is
-        /// endless while the character is paused; the clip's own length is not.</summary>
-        private static float ClipSeconds(OCIChar c)
-        {
-            try
-            {
-                Animator? animator = c.charAnimeCtrl?.animator ?? c.charInfo?.animBody;
-                var clips = animator != null ? animator.GetCurrentAnimatorClipInfo(0) : null;
-                if (clips != null && clips.Length > 0 && clips[0].clip != null) return clips[0].clip.length;
-            }
-            catch (Exception) { /* fall back below */ }
-            return AnimPlaybackService.TryGetClipLengthSeconds(c, out float l) ? l : 0f;
-        }
+        /// <summary>Length of the playing clip at speed 1 (also while paused).</summary>
+        private static float ClipSeconds(OCIChar c) => AnimPlaybackService.TryGetClipLengthSeconds(c, out float l) ? l : 0f;
 
         private static readonly float[] SampleTimesOfPlan = AnimCapturePlanner.SampleTimes(SheetSamples);
 
