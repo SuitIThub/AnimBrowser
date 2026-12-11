@@ -118,7 +118,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             }
             int n = C.Entries.Count, selN = C.Selected.Count;
             string text = n.ToString("N0") + (n == 1 ? " entry" : " entries") + (selN > 0 ? " · " + selN + " selected" : "");
-            string where = C.View == ViewKind.Favorites ? "Favourites" : C.View == ViewKind.Recent ? "Recently used" : C.SelectedNode?.Name ?? "";
+            string where = C.View == ViewKind.Favorites ? "Favourites" : C.View == ViewKind.Recent ? "Recently used" :
+                C.SelectedNode?.Kind == NodeKind.Root ? TreeColumn.AllLabel : C.SelectedNode?.Name ?? "";
             if (where.Length > 0) text = where + " · " + text;
             float tw = tabs.x - r.x - Kit.S(8);
             if (tw > Kit.S(40)) Widgets.Label(new Rect(r.x, r.y, tw, s), Kit.Fit(text, Kit.Small, tw), dim: true);

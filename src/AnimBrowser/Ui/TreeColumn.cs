@@ -6,7 +6,8 @@ using UnityEngine;
 namespace HS2SandboxPlugin.AnimBrowserNext.Ui
 {
     /// <summary>Left column (spec §5.1): search, shortcuts (favourites, recent), Library | Original switch and the nested
-    /// tree. While searching, every node shows how many tiles match below it and nodes without hits fade.</summary>
+    /// tree. While searching, every node shows how many tiles match below it and nodes without hits fade. The first row,
+    /// "All animations", is the library root: one gallery over every folder (the search switches to it).</summary>
     internal sealed class TreeColumn
     {
         private const string ScrollId = "ab_tree";
@@ -112,7 +113,8 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             return h;
         }
 
-        /// <summary>Visible rows: expanded branches; while searching, every branch with hits is open.</summary>
+        /// <summary>Visible rows: "All animations" (the root), then the expanded branches; while searching, every branch
+        /// with hits is open.</summary>
         private void EnsureRows(LibraryTree tree)
         {
             int eh = ExpandHash();
@@ -133,6 +135,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     if (open) Walk(ch, depth + 1);
                 }
             }
+            _rows.Add((tree.Root, 0));
             Walk(tree.Root, 0);
         }
 
@@ -161,7 +164,9 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             bool hover = Kit.Hover(r) && !Menus.BlocksPointer();
             float indent = Kit.S(14) * depth;
             Rect arrow = new Rect(r.x + indent, r.y, Kit.S(18), r.height);
-            bool hasKids = n.Children.Count > 0;
+            bool isAll = n.Kind == NodeKind.Root;
+            bool hasKids = !isAll && n.Children.Count > 0;
+            string name = isAll ? AllLabel : n.Name;
             bool open = C.SearchHits != null || C.Options.Expanded.Contains(n.Id);
             string count;
             if (C.SearchHits != null) count = C.SearchHits.CountByNode.TryGetValue(n.Id, out int h) ? h.ToString() : "0";
@@ -171,12 +176,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 if (selected) Gfx.Rect(r, Kit.Accent * new Color(1, 1, 1, 0.22f), Kit.S(5));
                 else if (hover) Gfx.Rect(r, Kit.CardHover, Kit.S(5));
                 if (hasKids) Icons.Draw(Kit.Sq(arrow, Kit.S(14)), open ? "chevron-down" : "chevron-right", Kit.TextDim);
-                string icon = n.Kind == NodeKind.Folder ? (open && hasKids ? "folder-open" : "folder") : n.Kind == NodeKind.Group ? "layers" : "film";
+                string icon = isAll ? "layout-grid" : n.Kind == NodeKind.Folder ? (open && hasKids ? "folder-open" : "folder") : n.Kind == NodeKind.Group ? "layers" : "film";
                 Rect ir = new Rect(arrow.xMax, r.center.y - Kit.S(8), Kit.S(16), Kit.S(16));
-                Icons.Draw(ir, icon, n.IsAuto || n.Kind != NodeKind.Folder ? Kit.TextDim : Kit.Accent);
+                Icons.Draw(ir, icon, isAll || (!n.IsAuto && n.Kind == NodeKind.Folder) ? Kit.Accent : Kit.TextDim);
                 float cw = Kit.TextWidth(count, Kit.Small) + Kit.S(6);
                 Rect nameR = new Rect(ir.xMax + Kit.S(6), r.y, r.xMax - ir.xMax - Kit.S(10) - cw, r.height);
-                Gfx.Text(nameR, Kit.Fit(n.Name, Kit.Body, nameR.width), Kit.Body, selected ? Kit.Text : Kit.Text * new Color(1, 1, 1, 0.92f));
+                Gfx.Text(nameR, Kit.Fit(name, Kit.Body, nameR.width), Kit.Body, selected ? Kit.Text : Kit.Text * new Color(1, 1, 1, 0.92f));
                 Gfx.Text(new Rect(r.xMax - cw, r.y, cw, r.height), count, Kit.Small, Kit.TextDim);
             }
             if (hasKids && Widgets.Clicked(arrow))
@@ -184,7 +189,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                 ToggleOpen(n);
                 return;
             }
-            if (Widgets.Clicked(r, 1))
+            if (!isAll && Widgets.Clicked(r, 1))
             {
                 Menus.Open("ab_node", Event.current.mousePosition, _w.NodeMenu(n));
                 return;
@@ -198,8 +203,12 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
                     if (hasKids && !C.Options.Expanded.Contains(n.Id)) C.Options.Expanded.Add(n.Id);
                 }
             }
-            if (hover && Kit.Fit(n.Name, Kit.Body, r.width) != n.Name) Tooltip.Set(r, n.Name);
+            if (hover && isAll) Tooltip.Set(r, "Every folder in one gallery");
+            else if (hover && Kit.Fit(n.Name, Kit.Body, r.width) != n.Name) Tooltip.Set(r, n.Name);
         }
+
+        /// <summary>Name of the root row (and of the gallery over every folder).</summary>
+        public const string AllLabel = "All animations";
 
         private void ToggleOpen(LibraryNode n)
         {

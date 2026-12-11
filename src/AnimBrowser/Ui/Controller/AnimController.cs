@@ -459,12 +459,29 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             RefreshEntries();
         }
 
+        /// <summary>Folder that was open when a search started: the search shows every folder ("All animations") and
+        /// clearing it goes back here, unless another folder was picked meanwhile.</summary>
+        private string? _nodeBeforeSearch;
+
         public void SetQuery(string q)
         {
             q = q ?? "";
             if (q == Query) return;
+            bool wasSearching = Query.Trim().Length > 0, searching = q.Trim().Length > 0;
             Query = q;
-            SearchHits = q.Trim().Length > 0 && Search != null ? Search.Query(q) : null;
+            SearchHits = searching && Search != null ? Search.Query(q) : null;
+            var tree = Tree;
+            if (tree != null && View == ViewKind.Node && searching && !wasSearching)
+            {
+                _nodeBeforeSearch = SelectedNode?.Id;
+                if (SelectedNode != tree.Root) SelectedNode = tree.Root;
+            }
+            else if (tree != null && !searching && wasSearching)
+            {
+                if (View == ViewKind.Node && SelectedNode == tree.Root && _nodeBeforeSearch != null && tree.Find(_nodeBeforeSearch) is { } back)
+                    SelectedNode = back;
+                _nodeBeforeSearch = null;
+            }
             RefreshEntries();
         }
 

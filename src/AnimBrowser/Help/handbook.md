@@ -104,6 +104,7 @@ The bar above the gallery sorts the view:
 
 # search | Search, favourites & tags
 - **Search** matches names (also translated ones and your renames) and paths. Hits are counted per node in the tree.
+- **All animations**, the first row of the tree, shows every folder in one gallery. A search opens it by itself, so you see every hit at once; click a folder to narrow it down. Clearing the search takes you back to the folder you had open.
 - **Favourites** — the star on a tile or in the inspector. The **Favourites** button shows all of them.
 - **Recent** shows what you applied last.
 

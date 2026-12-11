@@ -61,7 +61,7 @@ namespace HS2SandboxPlugin.AnimBrowserNext.Ui
             _selR.Clear();
             _renaming = null;
             Rebuild();
-            if (focusId != null && _lib!.Find(focusId) is { } n)
+            if (focusId != null && _lib!.Find(focusId) is { } n && n.Kind != NodeKind.Root)
             {
                 for (var p = n.Parent; p != null; p = p.Parent) _expR.Add(p.Id);
                 _selR.Add(n.Id);
